@@ -3,7 +3,7 @@ WORKDIR /app
 
 COPY target/gateway-0.0.1-SNAPSHOT.jar  api.jar
 
-EXPOSE 9191
+EXPOSE 5000
 
 ENTRYPOINT [ "java", "-jar", "api.jar" ]
 
