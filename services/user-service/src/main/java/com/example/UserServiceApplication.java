@@ -9,7 +9,7 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 public class UserServiceApplication {
 
 	public static void main(String[] args) {
-            TimeZone.setDefault(TimeZone.getTimeZone("UTC"));
+            //TimeZone.setDefault(TimeZone.getTimeZone("UTC"));
             EnvLoader.load();
             SpringApplication.run(UserServiceApplication.class, args);
 	}
