@@ -23,7 +23,7 @@ server:
 
 stripe:
   api:
-    key: ${STRIPE_SECRET_KEY:STRIPE_SECRET_KEY_REMOVED}
+    key: STRIPE_SECRET_KEY_REMOVED
 
 eureka:
   instance:

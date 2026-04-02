@@ -44,11 +44,27 @@ public class PaymentServiceImpl implements PaymentService {
         PaymentLinkResponse paymentLinkResponse = new PaymentLinkResponse();
 
         if (paymentMethod.equals(PaymentMethod.STRIPE)) {
-            String paymentUrl = createStripePaymentLink(
-                    userDto,
-                    savedOrder.getAmount(),
-                    savedOrder.getId());
-            paymentLinkResponse.setPaymentLinkUrl(paymentUrl);
+            Stripe.apiKey = stripeSecretKey;
+
+            SessionCreateParams params = SessionCreateParams.builder()
+                .addPaymentMethodType(SessionCreateParams.PaymentMethodType.CARD)
+                .setMode(SessionCreateParams.Mode.PAYMENT)
+                .setSuccessUrl("http://localhost:3000/payment-success/" + savedOrder.getId())
+                .setCancelUrl("http://localhost:3000/payment-cancel")
+                .addLineItem(SessionCreateParams.LineItem.builder()
+                    .setQuantity(1L)
+                    .setPriceData(SessionCreateParams.LineItem.PriceData.builder()
+                        .setCurrency("usd")
+                        .setUnitAmount((long) Math.ceil(savedOrder.getAmount() * 100))
+                        .setProductData(SessionCreateParams.LineItem.PriceData.ProductData.builder()
+                            .setName("Salon Appointment Booking")
+                            .build()).build()).build()).build();
+
+            Session session = Session.create(params);
+            paymentLinkResponse.setPaymentLinkUrl(session.getUrl());
+            paymentLinkResponse.setPaymentLinkId(session.getId());
+            savedOrder.setPaymentLinkId(session.getId());
+            paymentOrderRepository.save(savedOrder);
         }
         return paymentLinkResponse;
     }
