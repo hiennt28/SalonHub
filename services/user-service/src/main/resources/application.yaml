@@ -36,4 +36,4 @@ keycloak:
   username: ${KEYCLOAK_USERNAME:admin}
   password: ${KEYCLOAK_PASSWORD:admin}
   client-db-id: ${KEYCLOAK_CLIENT_DB_ID:87679181-e81f-4a34-9180-e2b213b1563b}
-S
+

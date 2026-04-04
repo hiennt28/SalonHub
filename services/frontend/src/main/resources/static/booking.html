@@ -13,14 +13,30 @@
     :root { --primary-color: #ff385c; --bg-color: #f7f7f7; }
     body { background-color: var(--bg-color); font-family: 'Inter', sans-serif; color: #222; }
     .booking-card { border: none; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.05); background: white; }
-    .slot-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(90px, 1fr)); gap: 10px; }
-    .time-slot {
-      padding: 12px 5px; border: 1px solid #e0e0e0; border-radius: 12px;
-      text-align: center; cursor: pointer; transition: all 0.2s ease; background: white; font-weight: 600; font-size: 0.9rem;
+    
+    /* Giao diện Input Time mới */
+    .time-selector-container {
+        background: white;
+        padding: 20px;
+        border-radius: 15px;
+        border: 1px solid #eee;
     }
-    .time-slot:hover:not(.disabled) { border-color: var(--primary-color); color: var(--primary-color); background: #fff5f6; transform: translateY(-2px); }
-    .time-slot.selected { background-color: var(--primary-color); color: white; border-color: var(--primary-color); box-shadow: 0 4px 12px rgba(255, 56, 92, 0.3); }
-    .time-slot.disabled { background-color: #f0f0f0; color: #ccc; cursor: not-allowed; text-decoration: line-through; border-color: #eee; }
+    .custom-time-input {
+        font-size: 1.5rem;
+        font-weight: 700;
+        border: 2px solid #eee;
+        border-radius: 12px;
+        padding: 10px;
+        text-align: center;
+        width: 100%;
+        color: var(--primary-color);
+    }
+    .custom-time-input:focus {
+        border-color: var(--primary-color);
+        box-shadow: 0 0 0 0.25rem rgba(255, 56, 92, 0.1);
+        outline: none;
+    }
+
     .summary-box { background-color: #fff; border: 1px solid #f0f0f0; border-radius: 18px; padding: 24px; position: sticky; top: 20px; }
     .btn-confirm {
       background: linear-gradient(90deg, #ff385c 0%, #e31c5f 100%);
@@ -29,18 +45,15 @@
     }
     .btn-confirm:hover:not(:disabled) { opacity: 0.9; transform: translateY(-1px); box-shadow: 0 6px 20px rgba(227, 28, 95, 0.4); }
     .btn-confirm:disabled { background: #ffb1bf; cursor: not-allowed; }
-    .payment-method-card { border: 2px solid #ff385c; background-color: #fff5f6; border-radius: 12px; padding: 15px; display: flex; align-items: center; }
+    
     #page-loader { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(255,255,255,0.9); display: none; flex-direction: column; align-items: center; justify-content: center; z-index: 9999; }
-
-    /* WS STATUS */
     .ws-box { display: none; align-items: center; gap: 8px; font-size: 0.82rem; color: #666; background: #f8f9fa; border-radius: 8px; padding: 10px 14px; margin-bottom: 12px; }
     .ws-box.show { display: flex; }
     .ws-dot { width: 8px; height: 8px; border-radius: 50%; background: #ffc107; flex-shrink: 0; animation: blink 1.5s infinite; }
     .ws-dot.ok { background: #28a745; animation: none; }
     .ws-dot.fail { background: #ff385c; animation: none; }
     @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
-
-    .time-badge { display: inline-flex; align-items: center; gap: 6px; background: #fff0f2; border: 1px solid var(--primary-color); border-radius: 20px; padding: 5px 14px; font-size: 0.82rem; color: var(--primary-color); font-weight: 600; margin-top: 10px; }
+    .time-badge { display: inline-flex; align-items: center; gap: 6px; background: #fff0f2; border: 1px solid var(--primary-color); border-radius: 20px; padding: 8px 16px; font-size: 0.9rem; color: var(--primary-color); font-weight: 600; margin-top: 15px; width: 100%; justify-content: center; }
   </style>
 </head>
 <body>
@@ -48,7 +61,6 @@
 <div id="page-loader">
   <div class="spinner-grow text-danger" role="status" style="width: 3rem; height: 3rem;"></div>
   <h5 class="mt-3 fw-bold" id="loader-text">Đang tạo lịch hẹn...</h5>
-  <p class="text-muted small">Vui lòng không tắt trình duyệt</p>
 </div>
 
 <div class="container py-5">
@@ -62,33 +74,30 @@
 
         <div class="row g-4">
           <div class="col-lg-7">
+            <!-- Chọn Ngày -->
             <div class="card border-0 bg-light p-4 mb-4" style="border-radius: 15px;">
-              <label class="form-label fw-bold mb-3"><i class="bi bi-calendar3 me-2"></i>Chọn ngày hẹn</label>
-              <input type="date" id="booking-date" class="form-control form-control-lg border-0 shadow-sm" onchange="loadAvailableSlots()">
+              <label class="form-label fw-bold mb-3"><i class="bi bi-calendar3 me-2"></i>1. Chọn ngày hẹn</label>
+              <input type="date" id="booking-date" class="form-control form-control-lg border-0 shadow-sm" onchange="validateTime()">
             </div>
 
-            <div class="mb-4">
-              <label class="form-label fw-bold mb-3"><i class="bi bi-clock me-2"></i>Chọn giờ bắt đầu</label>
-              <div id="slot-loader" class="text-center d-none my-3">
-                <div class="spinner-border spinner-border-sm text-danger"></div>
+            <!-- Chọn Giờ (Chỉnh sửa thành Input Time) -->
+            <div class="time-selector-container mb-4">
+              <label class="form-label fw-bold mb-3"><i class="bi bi-clock me-2"></i>2. Chọn giờ bắt đầu</label>
+              <div class="px-5">
+                <input type="time" id="booking-time" class="custom-time-input" onchange="validateTime()">
               </div>
-              <div class="slot-grid" id="slots-container">
-                <p class="text-muted small">Vui lòng chọn ngày để xem các khung giờ còn trống.</p>
+              <div id="time-error" class="text-danger small mt-2 text-center d-none">
+                Salon chỉ mở cửa từ <span id="open-label"></span> đến <span id="close-label"></span>
               </div>
               <div id="time-badge-wrap"></div>
             </div>
 
             <div class="mb-4">
-              <label class="form-label fw-bold mb-3"><i class="bi bi-wallet2 me-2"></i>Phương thức thanh toán</label>
-              <div class="payment-method-card">
-                <div class="bg-white p-2 rounded-3 me-3 shadow-sm">
-                  <img src="https://upload.wikimedia.org/wikipedia/commons/b/ba/Stripe_Logo%2C_revised_2016.svg" width="60" alt="Stripe">
-                </div>
-                <div>
-                  <span class="fw-bold d-block">Thanh toán Online (Stripe)</span>
-                  <small class="text-muted small">Thanh toán an toàn để nhận ngay thông báo xác nhận.</small>
-                </div>
-                <i class="bi bi-check-circle-fill ms-auto text-danger fs-4"></i>
+              <label class="form-label fw-bold mb-3"><i class="bi bi-wallet2 me-2"></i>3. Phương thức thanh toán</label>
+              <div class="payment-method-card p-3 border rounded-3 bg-light d-flex align-items-center">
+                <img src="https://upload.wikimedia.org/wikipedia/commons/b/ba/Stripe_Logo%2C_revised_2016.svg" width="60" class="me-3">
+                <span class="fw-bold">Thẻ tín dụng / Stripe</span>
+                <i class="bi bi-check-circle-fill ms-auto text-success"></i>
               </div>
             </div>
           </div>
@@ -96,9 +105,7 @@
           <div class="col-lg-5">
             <div class="summary-box shadow-sm">
               <h5 class="fw-bold mb-4 pb-2 border-bottom">Chi tiết dịch vụ</h5>
-
               <div id="services-list" class="mb-4"></div>
-
               <div class="bg-light p-3 rounded-3 mb-4">
                 <div class="d-flex justify-content-between mb-2 small">
                   <span class="text-muted">Thời lượng dự kiến:</span>
@@ -110,7 +117,6 @@
                 </div>
               </div>
 
-              <!-- WS STATUS -->
               <div class="ws-box" id="ws-box">
                 <div class="ws-dot" id="ws-dot"></div>
                 <span id="ws-text">Đang kết nối...</span>
@@ -119,12 +125,6 @@
               <button id="btn-submit" class="btn-confirm mb-3" onclick="handleBooking()" disabled>
                 THANH TOÁN NGAY
               </button>
-
-              <div class="text-center">
-                                <span class="badge bg-success-subtle text-success p-2">
-                                    <i class="bi bi-shield-lock-fill me-1"></i> Bảo mật SSL 256-bit
-                                </span>
-              </div>
             </div>
           </div>
         </div>
@@ -136,42 +136,37 @@
 <script src="/js/auth.js"></script>
 <script>
   const API_GATEWAY = "http://localhost:5000";
-  const WS_URL = "http://localhost:5005/ws"; // WebSocket gọi thẳng
+  const WS_URL = "http://localhost:5005/ws";
 
   const urlParams = new URLSearchParams(window.location.search);
   const salonId = urlParams.get("salonId");
   const serviceIds = urlParams.get("serviceIds") ? urlParams.get("serviceIds").split(",") : [];
 
   let salonConfig = { open: "08:00", close: "20:00" };
-  let selectedStartTime = null;
   let totalDuration = 0;
   let totalPrice = 0;
-  let stompClient = null;
 
   document.getElementById("booking-date").min = new Date().toISOString().split("T")[0];
 
   async function initPage() {
     if (!SalonHubAuth.requireLogin(`${window.location.pathname}${window.location.search}`)) return;
 
-    if (!salonId || serviceIds.length === 0) {
-      alert("Thông tin không hợp lệ!");
-      window.location.href = "index.html";
-      return;
-    }
-
     try {
       const salonRes = await fetch(`${API_GATEWAY}/api/salons/${salonId}`);
       const salon = await salonRes.json();
       salonConfig.open = salon.openTime?.substring(0, 5) || "08:00";
       salonConfig.close = salon.closeTime?.substring(0, 5) || "20:00";
+      
+      document.getElementById("open-label").innerText = salonConfig.open;
+      document.getElementById("close-label").innerText = salonConfig.close;
+      document.getElementById("booking-time").value = salonConfig.open; // Mặc định là giờ mở cửa
 
       const offeringRes = await fetch(`${API_GATEWAY}/api/service-offering/salon/${salonId}`);
       const allOfferings = await offeringRes.json();
       const selected = allOfferings.filter(o => serviceIds.includes(o.id.toString()));
       renderSummary(selected);
     } catch (err) {
-      console.error("Error:", err);
-      alert("Không tải được dữ liệu đặt lịch.");
+      alert("Không tải được dữ liệu.");
     }
   }
 
@@ -179,193 +174,89 @@
     const container = document.getElementById("services-list");
     container.innerHTML = "";
     totalPrice = 0; totalDuration = 0;
-
     services.forEach(s => {
       totalPrice += s.price;
       totalDuration += s.duration;
-      container.innerHTML += `
-                <div class="d-flex justify-content-between mb-3 align-items-center">
-                    <div>
-                        <h6 class="m-0 fw-bold">${s.name}</h6>
-                        <small class="text-muted">${s.duration} phút</small>
-                    </div>
-                    <span class="fw-bold">${s.price.toLocaleString()}đ</span>
-                </div>`;
+      container.innerHTML += `<div class="d-flex justify-content-between mb-2"><span>${s.name}</span><b>${s.price.toLocaleString()}đ</b></div>`;
     });
-
     document.getElementById("total-price").innerText = `${totalPrice.toLocaleString()}đ`;
     document.getElementById("total-duration").innerText = `${totalDuration} phút`;
   }
 
-  async function loadAvailableSlots() {
+  // Logic kiểm tra giờ Open/Close
+  function validateTime() {
     const date = document.getElementById("booking-date").value;
-    const container = document.getElementById("slots-container");
-    const loader = document.getElementById("slot-loader");
-    const token = SalonHubAuth.getToken();
+    const time = document.getElementById("booking-time").value;
+    const errorBox = document.getElementById("time-error");
+    const btn = document.getElementById("btn-submit");
+    const badgeWrap = document.getElementById("time-badge-wrap");
 
-    if (!date) return;
-    if (!token) { SalonHubAuth.redirectToLogin(`${window.location.pathname}${window.location.search}`); return; }
+    if (!date || !time) return;
 
-    loader.classList.remove("d-none");
-    container.innerHTML = "";
-    selectedStartTime = null;
-    document.getElementById("time-badge-wrap").innerHTML = "";
-    document.getElementById("btn-submit").disabled = true;
-
-    try {
-      const res = await fetch(`${API_GATEWAY}/api/bookings/slots/salon/${salonId}/date/${date}`, {
-        headers: { Authorization: `Bearer ${token}` }
-      });
-      if (!res.ok) throw new Error("Không tải được dữ liệu khung giờ.");
-      const busySlots = await res.json();
-
-      // Fix: dùng ngày thực tế thay vì hardcode
-      const [y, m, d] = date.split("-");
-      let curr = new Date(+y, +m - 1, +d, ...salonConfig.open.split(":").map(Number));
-      const end = new Date(+y, +m - 1, +d, ...salonConfig.close.split(":").map(Number));
-
-      while (curr < end) {
-        const timeStr = `${pad(curr.getHours())}:${pad(curr.getMinutes())}`;
-        const isBusy = busySlots.some(slot => {
-          const st = slot?.startTime ? new Date(slot.startTime) : null;
-          return st && `${pad(st.getHours())}:${pad(st.getMinutes())}` === timeStr
-            && st.toDateString() === curr.toDateString();
-        });
-
-        const div = document.createElement("div");
-        div.className = `time-slot${isBusy ? " disabled" : ""}`;
-        div.innerText = timeStr;
-        if (!isBusy) div.onclick = () => selectSlot(timeStr, div);
-        container.appendChild(div);
-        curr.setMinutes(curr.getMinutes() + 60);
-      }
-    } catch (e) {
-      console.error(e);
-      container.innerHTML = '<p class="text-danger small">Lỗi tải dữ liệu.</p>';
-    } finally {
-      loader.classList.add("d-none");
+    // So sánh giờ chọn với giờ Open/Close
+    if (time < salonConfig.open || time > salonConfig.close) {
+        errorBox.classList.remove("d-none");
+        badgeWrap.innerHTML = "";
+        btn.disabled = true;
+        return;
     }
-  }
 
-  function selectSlot(time, element) {
-    selectedStartTime = time;
-    document.querySelectorAll(".time-slot").forEach(s => s.classList.remove("selected"));
-    element.classList.add("selected");
+    errorBox.classList.add("d-none");
+    btn.disabled = false;
 
-    const date = document.getElementById("booking-date").value;
-    const [y, m, d] = date.split("-");
-    const [h, min] = time.split(":").map(Number);
-    const startDt = new Date(+y, +m - 1, +d, h, min);
-    const endDt = new Date(startDt.getTime() + totalDuration * 60000);
+    // Tính giờ kết thúc dự kiến
+    const [h, m] = time.split(":").map(Number);
+    const endTotalMinutes = h * 60 + m + totalDuration;
+    const endH = Math.floor(endTotalMinutes / 60);
+    const endM = endTotalMinutes % 60;
+    const endTimeStr = `${pad(endH)}:${pad(endM)}`;
 
-    document.getElementById("time-badge-wrap").innerHTML = `
-            <div class="time-badge">
-                <i class="bi bi-clock-fill"></i>
-                Bắt đầu: ${time} &nbsp;·&nbsp; Kết thúc: ${pad(endDt.getHours())}:${pad(endDt.getMinutes())}
-                &nbsp;·&nbsp; ${startDt.toLocaleDateString("vi-VN", {weekday:"long", day:"2-digit", month:"2-digit"})}
-            </div>`;
-
-    document.getElementById("btn-submit").disabled = false;
+    badgeWrap.innerHTML = `
+        <div class="time-badge">
+            <i class="bi bi-info-circle-fill me-2"></i>
+            Dự kiến làm từ ${time} đến ${endTimeStr} (${totalDuration} phút)
+        </div>`;
   }
 
   function pad(n) { return String(n).padStart(2, "0"); }
 
   async function handleBooking() {
     const token = SalonHubAuth.getToken();
-    if (!token) { SalonHubAuth.redirectToLogin(`${window.location.pathname}${window.location.search}`); return; }
-
     const date = document.getElementById("booking-date").value;
-    if (!date || !selectedStartTime) {
-      alert("Vui lòng chọn ngày và giờ hẹn.");
-      return;
-    }
+    const time = document.getElementById("booking-time").value;
 
     document.getElementById("page-loader").style.display = "flex";
-    document.getElementById("loader-text").innerText = "Đang tạo lịch hẹn...";
-    document.getElementById("btn-submit").disabled = true;
 
     try {
-      // Chỉ gọi 1 lần tạo booking → backend tự publish RabbitMQ → Payment Service tạo link
       const res = await fetch(`${API_GATEWAY}/api/bookings?salonId=${salonId}&paymentMethod=STRIPE`, {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`
-        },
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
         body: JSON.stringify({
-          startTime: `${date}T${selectedStartTime}:00`,
+          startTime: `${date}T${time}:00`,
           serviceOfferingIds: serviceIds.map(id => parseInt(id, 10))
         })
       });
 
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        throw new Error(err.message || "Lỗi tạo lịch hẹn");
-      }
-
       const data = await res.json();
-      document.getElementById("loader-text").innerText = "Đang chờ link thanh toán...";
-
-      // Hiện WS status
+      if (!res.ok) throw new Error(data.message || "Lỗi");
+      
       document.getElementById("ws-box").classList.add("show");
       connectWS(data.bookingId);
-
     } catch (err) {
       document.getElementById("page-loader").style.display = "none";
-      document.getElementById("btn-submit").disabled = false;
-      alert(`Lỗi: ${err.message}`);
+      alert(err.message);
     }
   }
 
   function connectWS(bookingId) {
-    const dot = document.getElementById("ws-dot");
-    const txt = document.getElementById("ws-text");
-
     const socket = new SockJS(WS_URL);
-    stompClient = Stomp.over(socket);
+    const stompClient = Stomp.over(socket);
     stompClient.debug = null;
-
     stompClient.connect({}, () => {
-      dot.className = "ws-dot ok";
-      txt.innerText = "Đang chờ link thanh toán...";
-      document.getElementById("page-loader").style.display = "none";
-
-      // Nhận payment link → redirect Stripe
       stompClient.subscribe(`/topic/payment-link/${bookingId}`, msg => {
-        document.getElementById("page-loader").style.display = "flex";
-        document.getElementById("loader-text").innerText = "Đang kết nối cổng thanh toán...";
-        txt.innerText = "Đang chuyển đến Stripe...";
-        setTimeout(() => { window.location.href = msg.body; }, 1000);
+        window.location.href = msg.body;
       });
-
-      // Booking bị hủy
-      stompClient.subscribe(`/topic/booking-cancelled/${bookingId}`, () => {
-        dot.className = "ws-dot fail";
-        txt.innerText = "Đặt lịch bị hủy";
-        document.getElementById("btn-submit").disabled = false;
-        alert("Hệ thống thanh toán không khả dụng. Vui lòng thử lại sau.");
-        stompClient.disconnect();
-      });
-
-    }, () => {
-      dot.className = "ws-dot fail";
-      txt.innerText = "Lỗi kết nối";
-      document.getElementById("page-loader").style.display = "none";
-      document.getElementById("btn-submit").disabled = false;
-      alert("Không kết nối được hệ thống realtime. Vui lòng thử lại.");
     });
-
-    // Timeout 70 giây
-    setTimeout(() => {
-      if (stompClient?.connected) {
-        stompClient.disconnect();
-        document.getElementById("ws-dot").className = "ws-dot fail";
-        document.getElementById("ws-text").innerText = "Hết thời gian chờ";
-        document.getElementById("page-loader").style.display = "none";
-        document.getElementById("btn-submit").disabled = false;
-        alert("Hết thời gian chờ. Vui lòng thử lại.");
-      }
-    }, 70000);
   }
 
   document.addEventListener("DOMContentLoaded", initPage);

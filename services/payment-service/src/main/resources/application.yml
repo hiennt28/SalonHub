@@ -25,9 +25,8 @@ stripe:
   api:
     key: STRIPE_SECRET_KEY_REMOVED
   webhook:
-    secret: whsec_86aeed13f986edb510ade2ed87e0662d49a23d16256e3778a2a5f94e12c832ac  # lấy từ stripe listen ở trên
-
-
+    secret: whsec_4bd0f891715741fb6b91183c6b8991c67eed508b70539ded3b90def7e42785bd
+    
 eureka:
   instance:
     prefer-ip-address: true
