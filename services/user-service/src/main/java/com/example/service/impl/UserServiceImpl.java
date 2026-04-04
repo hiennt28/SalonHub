@@ -65,10 +65,18 @@ public class UserServiceImpl implements UserService {
         // fetchUserByJwtToken sẽ ném KeycloakException nếu token không hợp lệ
         KeycloakUserDto userDto = keycloakService.fetchUserByJwtToken(jwtToken);
 
-        User user = userRepository.findByEmail(userDto.getEmail());
+        User user = userRepository.findFirstByEmailIgnoreCaseOrderByIdDesc(userDto.getEmail()).orElse(null);
         if (user == null) {
             throw new UserNotFoundException(
                 "Không tìm thấy user với email: " + userDto.getEmail());
+        }
+        return user;
+    }
+    @Override
+    public User getUserByEmail(String email) {
+        User user = userRepository.findFirstByEmailIgnoreCaseOrderByIdDesc(email).orElse(null);
+        if (user == null) {
+            throw new UserNotFoundException("Không tìm thấy user với email: " + email);
         }
         return user;
     }

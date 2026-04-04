@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chọn Vai Trò | SalonHub</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+    <style>
+        :root {
+            --accent: #ff385c;
+            --ink: #16181d;
+            --muted: #69707d;
+            --surface: rgba(255, 255, 255, 0.92);
+        }
+
+        body {
+            min-height: 100vh;
+            margin: 0;
+            font-family: "Inter", sans-serif;
+            color: var(--ink);
+            background:
+                radial-gradient(circle at top left, rgba(255, 56, 92, 0.12), transparent 34%),
+                radial-gradient(circle at bottom right, rgba(17, 24, 39, 0.08), transparent 28%),
+                linear-gradient(180deg, #faf7f4 0%, #f3f7fb 100%);
+        }
+
+        .page-wrap {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 32px 16px;
+        }
+
+        .setup-card {
+            width: min(920px, 100%);
+            background: var(--surface);
+            border-radius: 32px;
+            box-shadow: 0 24px 70px rgba(17, 24, 39, 0.12);
+            backdrop-filter: blur(14px);
+            overflow: hidden;
+        }
+
+        .setup-grid {
+            display: grid;
+            grid-template-columns: 1.05fr 1.2fr;
+        }
+
+        .intro-pane {
+            background: linear-gradient(160deg, #111827 0%, #202938 100%);
+            color: #fff;
+            padding: 40px 36px;
+        }
+
+        .brand {
+            display: inline-flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 28px;
+            font-weight: 800;
+        }
+
+        .brand i {
+            color: #ff6f87;
+        }
+
+        .user-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 14px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.12);
+            margin-top: 28px;
+            font-weight: 600;
+        }
+
+        .step-label {
+            color: var(--accent);
+            font-weight: 800;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            font-size: 12px;
+            margin-bottom: 10px;
+        }
+
+        .content-pane {
+            padding: 40px 36px;
+        }
+
+        .role-option {
+            border: 1.5px solid #e8eaf0;
+            border-radius: 24px;
+            padding: 22px 20px;
+            background: #fff;
+            cursor: pointer;
+            transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+        }
+
+        .role-option:hover {
+            transform: translateY(-2px);
+            border-color: #ff9aad;
+            box-shadow: 0 16px 36px rgba(255, 56, 92, 0.08);
+        }
+
+        .role-option.active {
+            border-color: var(--accent);
+            box-shadow: 0 16px 36px rgba(255, 56, 92, 0.12);
+        }
+
+        .role-icon {
+            width: 52px;
+            height: 52px;
+            border-radius: 16px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            margin-bottom: 14px;
+        }
+
+        .role-icon.customer {
+            color: #b4234d;
+            background: #ffe9ef;
+        }
+
+        .role-icon.owner {
+            color: #0f4ea8;
+            background: #e8f1ff;
+        }
+
+        .submit-btn {
+            border: none;
+            border-radius: 999px;
+            padding: 14px 24px;
+            font-weight: 800;
+            background: linear-gradient(135deg, #ff385c, #e11d48);
+            color: #fff;
+            width: 100%;
+            margin-top: 24px;
+        }
+
+        .submit-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        @media (max-width: 860px) {
+            .setup-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+<main class="page-wrap">
+    <section class="setup-card">
+        <div class="setup-grid">
+            <aside class="intro-pane">
+                <div class="brand">
+                    <i class="bi bi-stars"></i>
+                    <span>SalonHub</span>
+                </div>
+                <div class="user-chip">
+                    <i class="bi bi-google"></i>
+                    <span id="user-email">Google account</span>
+                </div>
+                <h1 class="mt-4 fw-bold lh-sm">Hoàn tất tài khoản của bạn</h1>
+                <p class="mt-3 mb-0 text-white-50">
+                    Bạn đã đăng nhập bằng Google thành công. Chọn vai trò để SalonHub tạo hồ sơ trong hệ thống trước khi tiếp tục.
+                </p>
+            </aside>
+
+            <div class="content-pane">
+                <p class="step-label">Bước cuối</p>
+                <h2 class="fw-bold mb-2">Bạn muốn sử dụng SalonHub theo vai trò nào?</h2>
+                <p class="text-secondary mb-4">
+                    Vai trò này sẽ được lưu vào hồ sơ người dùng trong hệ thống hiện tại.
+                </p>
+
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <button type="button" class="role-option w-100 text-start" data-role="CUSTOMER" onclick="selectRole('CUSTOMER')">
+                            <span class="role-icon customer">
+                                <i class="bi bi-person-heart"></i>
+                            </span>
+                            <div class="fw-bold fs-5 mb-2">Khách hàng</div>
+                            <div class="text-secondary">Đặt lịch, theo dõi lịch hẹn và quản lý thông tin cá nhân.</div>
+                        </button>
+                    </div>
+                    <div class="col-md-6">
+                        <button type="button" class="role-option w-100 text-start" data-role="SALON_OWNER" onclick="selectRole('SALON_OWNER')">
+                            <span class="role-icon owner">
+                                <i class="bi bi-shop"></i>
+                            </span>
+                            <div class="fw-bold fs-5 mb-2">Chủ salon</div>
+                            <div class="text-secondary">Quản lý salon, dịch vụ và lịch làm việc trong bước tiếp theo.</div>
+                        </button>
+                    </div>
+                </div>
+
+                <button id="submit-btn" class="submit-btn" onclick="completeSetup()" disabled>Hoàn tất và tiếp tục</button>
+                <p class="small text-secondary mt-3 mb-0">
+                    Sau khi hoàn tất, bạn sẽ được chuyển về trang đang mở trước đó hoặc trang chủ.
+                </p>
+            </div>
+        </div>
+    </section>
+</main>
+
+<script src="/js/auth.js"></script>
+<script src="/js/notify.js"></script>
+<script>
+    let selectedRole = "";
+
+    function selectRole(role) {
+        selectedRole = role;
+        document.querySelectorAll(".role-option").forEach((element) => {
+            element.classList.toggle("active", element.dataset.role === role);
+        });
+        document.getElementById("submit-btn").disabled = false;
+    }
+
+    async function completeSetup() {
+        if (!selectedRole) {
+            SalonHubNotify.show("Vui lòng chọn vai trò trước khi tiếp tục.", "error");
+            return;
+        }
+
+        const submitButton = document.getElementById("submit-btn");
+        submitButton.disabled = true;
+        submitButton.textContent = "Đang tạo hồ sơ...";
+
+        try {
+            const result = await SalonHubAuth.completePendingRoleSetup(selectedRole);
+            SalonHubNotify.show("Hoàn tất tài khoản thành công!");
+            window.setTimeout(() => {
+                window.location.replace(result.redirectUrl || "/index.html");
+            }, 800);
+        } catch (error) {
+            submitButton.disabled = false;
+            submitButton.textContent = "Hoàn tất và tiếp tục";
+            SalonHubNotify.show(error.message || "Không tạo được hồ sơ người dùng.", "error", 3200);
+        }
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+        if (!SalonHubAuth.getToken()) {
+            window.location.replace("/login.html");
+            return;
+        }
+
+        const pending = SalonHubAuth.getPendingRoleSetup();
+        if (!pending?.email) {
+            window.location.replace("/index.html");
+            return;
+        }
+
+        document.getElementById("user-email").textContent = pending.email;
+    });
+</script>
+</body>
+</html>
