@@ -11,29 +11,23 @@
         :root { --primary-color: #ff385c; --bg-color: #f7f7f7; }
         body { background-color: var(--bg-color); font-family: 'Inter', sans-serif; color: #222; }
         .booking-card { border: none; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.05); background: white; }
-        
-        /* Time Slot Styling */
         .slot-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(90px, 1fr)); gap: 10px; }
-        .time-slot { 
-            padding: 12px 5px; border: 1px solid #e0e0e0; border-radius: 12px; 
+        .time-slot {
+            padding: 12px 5px; border: 1px solid #e0e0e0; border-radius: 12px;
             text-align: center; cursor: pointer; transition: all 0.2s ease; background: white; font-weight: 600; font-size: 0.9rem;
         }
         .time-slot:hover:not(.disabled) { border-color: var(--primary-color); color: var(--primary-color); background: #fff5f6; transform: translateY(-2px); }
         .time-slot.selected { background-color: var(--primary-color); color: white; border-color: var(--primary-color); box-shadow: 0 4px 12px rgba(255, 56, 92, 0.3); }
         .time-slot.disabled { background-color: #f0f0f0; color: #ccc; cursor: not-allowed; text-decoration: line-through; border-color: #eee; }
-        
         .summary-box { background-color: #fff; border: 1px solid #f0f0f0; border-radius: 18px; padding: 24px; position: sticky; top: 20px; }
-        .btn-confirm { 
-            background: linear-gradient(90deg, #ff385c 0%, #e31c5f 100%); 
-            color: white; width: 100%; padding: 16px; border-radius: 12px; 
+        .btn-confirm {
+            background: linear-gradient(90deg, #ff385c 0%, #e31c5f 100%);
+            color: white; width: 100%; padding: 16px; border-radius: 12px;
             font-weight: 700; border: none; font-size: 1.1rem; transition: all 0.3s ease;
         }
         .btn-confirm:hover:not(:disabled) { opacity: 0.9; transform: translateY(-1px); box-shadow: 0 6px 20px rgba(227, 28, 95, 0.4); }
         .btn-confirm:disabled { background: #ffb1bf; cursor: not-allowed; }
-
         .payment-method-card { border: 2px solid #ff385c; background-color: #fff5f6; border-radius: 12px; padding: 15px; display: flex; align-items: center; }
-        
-        /* Loading Overlay */
         #page-loader { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(255,255,255,0.9); display: none; flex-direction: column; align-items: center; justify-content: center; z-index: 9999; }
     </style>
 </head>
@@ -53,9 +47,8 @@
                     <a href="javascript:history.back()" class="btn btn-light rounded-circle me-3"><i class="bi bi-arrow-left"></i></a>
                     <h2 class="fw-bold m-0">Xác nhận lịch hẹn</h2>
                 </div>
-                
+
                 <div class="row g-4">
-                    <!-- BÊN TRÁI: THÔNG TIN LỊCH -->
                     <div class="col-lg-7">
                         <div class="card border-0 bg-light p-4 mb-4" style="border-radius: 15px;">
                             <label class="form-label fw-bold mb-3"><i class="bi bi-calendar3 me-2"></i>Chọn ngày hẹn</label>
@@ -87,14 +80,11 @@
                         </div>
                     </div>
 
-                    <!-- BÊN PHẢI: TÓM TẮT & THANH TOÁN -->
                     <div class="col-lg-5">
                         <div class="summary-box shadow-sm">
                             <h5 class="fw-bold mb-4 pb-2 border-bottom">Chi tiết dịch vụ</h5>
-                            
-                            <div id="services-list" class="mb-4">
-                                <!-- Rendered by JS -->
-                            </div>
+
+                            <div id="services-list" class="mb-4"></div>
 
                             <div class="bg-light p-3 rounded-3 mb-4">
                                 <div class="d-flex justify-content-between mb-2 small">
@@ -110,7 +100,7 @@
                             <button id="btn-submit" class="btn-confirm mb-3" onclick="handleBooking()" disabled>
                                 THANH TOÁN NGAY
                             </button>
-                            
+
                             <div class="text-center">
                                 <span class="badge bg-success-subtle text-success p-2">
                                     <i class="bi bi-shield-lock-fill me-1"></i> Bảo mật SSL 256-bit
@@ -124,21 +114,25 @@
     </div>
 </div>
 
+<script src="/js/auth.js"></script>
 <script>
-    const API_GATEWAY = "http://localhost:8080"; 
+    const API_GATEWAY = "http://localhost:5000";
     const urlParams = new URLSearchParams(window.location.search);
-    const salonId = urlParams.get('salonId');
-    const serviceIds = urlParams.get('serviceIds') ? urlParams.get('serviceIds').split(',') : [];
+    const salonId = urlParams.get("salonId");
+    const serviceIds = urlParams.get("serviceIds") ? urlParams.get("serviceIds").split(",") : [];
 
     let salonConfig = { open: "08:00", close: "20:00" };
     let selectedStartTime = null;
     let totalDuration = 0;
     let totalPrice = 0;
 
-    // Set min date là hôm nay
-    document.getElementById('booking-date').min = new Date().toISOString().split('T')[0];
+    document.getElementById("booking-date").min = new Date().toISOString().split("T")[0];
 
     async function initPage() {
+        if (!SalonHubAuth.requireLogin(`${window.location.pathname}${window.location.search}`)) {
+            return;
+        }
+
         if (!salonId || serviceIds.length === 0) {
             alert("Thông tin không hợp lệ!");
             window.location.href = "index.html";
@@ -146,142 +140,190 @@
         }
 
         try {
-            // Lấy thông tin Salon
-            const sRes = await fetch(`${API_GATEWAY}/api/salons/${salonId}`);
-            const salon = await sRes.json();
+            const salonRes = await fetch(`${API_GATEWAY}/api/salons/${salonId}`);
+            const salon = await salonRes.json();
             salonConfig.open = salon.openTime.substring(0, 5);
             salonConfig.close = salon.closeTime.substring(0, 5);
 
-            // Lấy thông tin dịch vụ
-            const oRes = await fetch(`${API_GATEWAY}/api/service-offering/salon/${salonId}`);
-            const allOfferings = await oRes.json();
-            const selected = allOfferings.filter(o => serviceIds.includes(o.id.toString()));
-            
+            const offeringRes = await fetch(`${API_GATEWAY}/api/service-offering/salon/${salonId}`);
+            const allOfferings = await offeringRes.json();
+            const selected = allOfferings.filter(offering => serviceIds.includes(offering.id.toString()));
+
             renderSummary(selected);
-        } catch (err) { console.error("Error:", err); }
+        } catch (err) {
+            console.error("Error:", err);
+            alert("Không tải được dữ liệu đặt lịch.");
+        }
     }
 
     function renderSummary(services) {
-        const container = document.getElementById('services-list');
-        container.innerHTML = '';
+        const container = document.getElementById("services-list");
+        container.innerHTML = "";
         totalPrice = 0;
         totalDuration = 0;
 
-        services.forEach(s => {
-            totalPrice += s.price;
-            totalDuration += s.duration;
+        services.forEach(service => {
+            totalPrice += service.price;
+            totalDuration += service.duration;
+
             container.innerHTML += `
                 <div class="d-flex justify-content-between mb-3 align-items-center">
                     <div>
-                        <h6 class="m-0 fw-bold">${s.name}</h6>
-                        <small class="text-muted">${s.duration} phút</small>
+                        <h6 class="m-0 fw-bold">${service.name}</h6>
+                        <small class="text-muted">${service.duration} phút</small>
                     </div>
-                    <span class="fw-bold">${s.price.toLocaleString()}đ</span>
-                </div>`;
+                    <span class="fw-bold">${service.price.toLocaleString()}đ</span>
+                </div>
+            `;
         });
 
-        document.getElementById('total-price').innerText = totalPrice.toLocaleString() + 'đ';
-        document.getElementById('total-duration').innerText = totalDuration + ' phút';
+        document.getElementById("total-price").innerText = `${totalPrice.toLocaleString()}đ`;
+        document.getElementById("total-duration").innerText = `${totalDuration} phút`;
     }
 
     async function loadAvailableSlots() {
-        const date = document.getElementById('booking-date').value;
-        const container = document.getElementById('slots-container');
-        const loader = document.getElementById('slot-loader');
+        const date = document.getElementById("booking-date").value;
+        const container = document.getElementById("slots-container");
+        const loader = document.getElementById("slot-loader");
+        const token = SalonHubAuth.getToken();
 
-        loader.classList.remove('d-none');
-        container.innerHTML = '';
+        if (!date) {
+            return;
+        }
+
+        if (!token) {
+            SalonHubAuth.redirectToLogin(`${window.location.pathname}${window.location.search}`);
+            return;
+        }
+
+        loader.classList.remove("d-none");
+        container.innerHTML = "";
         selectedStartTime = null;
-        document.getElementById('btn-submit').disabled = true;
+        document.getElementById("btn-submit").disabled = true;
 
         try {
-            const res = await fetch(`${API_GATEWAY}/api/bookings/slots/salon/${salonId}/date/${date}`);
-            const busySlots = await res.json(); 
+            const res = await fetch(`${API_GATEWAY}/api/bookings/slots/salon/${salonId}/date/${date}`, {
+                headers: {
+                    Authorization: `Bearer ${token}`
+                }
+            });
+            if (!res.ok) {
+                throw new Error("Không tải được dữ liệu khung giờ.");
+            }
+            const busySlots = await res.json();
 
             let curr = new Date(`2026-01-01T${salonConfig.open}:00`);
             const end = new Date(`2026-01-01T${salonConfig.close}:00`);
 
             while (curr < end) {
                 const timeStr = curr.toTimeString().substring(0, 5);
-                const isBusy = busySlots.some(s => s.includes(timeStr));
-                
-                const div = document.createElement('div');
-                div.className = `time-slot ${isBusy ? 'disabled' : ''}`;
+                const isBusy = busySlots.some(slot => {
+                    const startTime = slot?.startTime ? new Date(slot.startTime) : null;
+                    if (!startTime || Number.isNaN(startTime.getTime())) {
+                        return false;
+                    }
+
+                    return startTime.toTimeString().substring(0, 5) === timeStr;
+                });
+
+                const div = document.createElement("div");
+                div.className = `time-slot ${isBusy ? "disabled" : ""}`;
                 div.innerText = timeStr;
-                if (!isBusy) div.onclick = () => selectSlot(timeStr, div);
-                
+
+                if (!isBusy) {
+                    div.onclick = () => selectSlot(timeStr, div);
+                }
+
                 container.appendChild(div);
                 curr.setMinutes(curr.getMinutes() + 60);
             }
-        } catch (e) { container.innerHTML = '<p class="text-danger small">Lỗi tải dữ liệu.</p>'; }
-        finally { loader.classList.add('d-none'); }
+        } catch (e) {
+            console.error("Load slots error:", e);
+            container.innerHTML = '<p class="text-danger small">Lỗi tải dữ liệu.</p>';
+        } finally {
+            loader.classList.add("d-none");
+        }
     }
 
-    function selectSlot(time, el) {
+    function selectSlot(time, element) {
         selectedStartTime = time;
-        document.querySelectorAll('.time-slot').forEach(s => s.classList.remove('selected'));
-        el.classList.add('selected');
-        document.getElementById('btn-submit').disabled = false;
+        document.querySelectorAll(".time-slot").forEach(slot => slot.classList.remove("selected"));
+        element.classList.add("selected");
+        document.getElementById("btn-submit").disabled = false;
     }
 
     async function handleBooking() {
-        const date = document.getElementById('booking-date').value;
-        const token = localStorage.getItem('token');
-        if (!token) { alert("Vui lòng đăng nhập!"); return; }
+        const token = SalonHubAuth.getToken();
+        if (!token) {
+            SalonHubAuth.redirectToLogin(`${window.location.pathname}${window.location.search}`);
+            return;
+        }
 
-        document.getElementById('page-loader').style.display = 'flex';
+        const date = document.getElementById("booking-date").value;
+        if (!date || !selectedStartTime) {
+            alert("Vui lòng chọn ngày và giờ hẹn.");
+            return;
+        }
 
-        // Tạo cấu trúc yyyy-MM-ddTHH:mm:ss
+        document.getElementById("page-loader").style.display = "flex";
+
         const startStr = `${date}T${selectedStartTime}:00`;
         const startDate = new Date(startStr);
         const endDate = new Date(startDate.getTime() + totalDuration * 60000);
-        
+
         const bookingData = {
-            salonId: parseInt(salonId),
+            salonId: parseInt(salonId, 10),
             startTime: startStr,
             endTime: formatISO(endDate),
-            serviceOfferingIds: serviceIds.map(id => parseInt(id)),
-            totalPrice: totalPrice,
+            serviceOfferingIds: serviceIds.map(id => parseInt(id, 10)),
+            totalPrice,
             status: "PENDING"
         };
 
         try {
-            // 1. Tạo Booking
-            const bRes = await fetch(`${API_GATEWAY}/api/bookings?salonId=${salonId}&paymentMethod=STRIPE`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+            const bookingRes = await fetch(`${API_GATEWAY}/api/bookings?salonId=${salonId}&paymentMethod=STRIPE`, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    Authorization: `Bearer ${token}`
+                },
                 body: JSON.stringify(bookingData)
             });
 
-            if (!bRes.ok) throw new Error("Lỗi lưu lịch hẹn");
-            const newBooking = await bRes.json();
+            if (!bookingRes.ok) {
+                throw new Error("Lỗi lưu lịch hẹn");
+            }
 
-            // 2. Tạo Stripe Checkout Session
-            const pRes = await fetch(`${API_GATEWAY}/api/payments/create`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+            const newBooking = await bookingRes.json();
+
+            const paymentRes = await fetch(`${API_GATEWAY}/api/payments/create`, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    Authorization: `Bearer ${token}`
+                },
                 body: JSON.stringify(newBooking)
             });
-            
-            const payResult = await pRes.json();
+
+            const payResult = await paymentRes.json();
             if (payResult.payment_url) {
                 window.location.href = payResult.payment_url;
             } else {
-                alert("Không nhận được URL thanh toán từ Stripe");
+                alert("Không nhận được URL thanh toán từ Stripe.");
             }
         } catch (err) {
-            alert("Lỗi: " + err.message);
+            alert(`Lỗi: ${err.message}`);
         } finally {
-            document.getElementById('page-loader').style.display = 'none';
+            document.getElementById("page-loader").style.display = "none";
         }
     }
 
     function formatISO(date) {
-        const pad = (n) => n.toString().padStart(2, '0');
+        const pad = num => num.toString().padStart(2, "0");
         return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}:00`;
     }
 
-    document.addEventListener('DOMContentLoaded', initPage);
+    document.addEventListener("DOMContentLoaded", initPage);
 </script>
 </body>
 </html>

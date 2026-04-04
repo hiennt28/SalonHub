@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Chi tiết Salon | SalonHub</title>
-    
+
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
@@ -12,33 +12,23 @@
     <style>
         :root { --primary-color: #1a1a1a; --accent-color: #ff385c; --star-color: #ffb400; }
         body { font-family: 'Inter', sans-serif; color: var(--primary-color); background-color: #fff; }
-        
-        /* Gallery */
         .gallery-container { display: grid; grid-template-columns: 2fr 1fr; grid-template-rows: 400px; gap: 10px; margin-top: 20px; border-radius: 15px; overflow: hidden; }
         .main-img { width: 100%; height: 100%; object-fit: cover; cursor: pointer; transition: 0.3s; }
         .main-img:hover { opacity: 0.9; }
         .sub-imgs { display: grid; grid-template-rows: 1fr 1fr; gap: 10px; }
         .sub-img { width: 100%; height: 195px; object-fit: cover; }
-
-        /* Sidebar */
         .sticky-sidebar { position: sticky; top: 100px; border: 1px solid #ddd; border-radius: 12px; padding: 24px; box-shadow: 0 6px 16px rgba(0,0,0,0.1); background: white; }
-        
-        /* Services */
         .category-title { background: #f8f9fa; padding: 12px 15px; border-radius: 8px; font-weight: 700; margin-top: 30px; border-left: 4px solid var(--accent-color); }
         .service-item { padding: 15px; border-bottom: 1px solid #eee; transition: 0.2s; cursor: pointer; position: relative; }
         .service-item:hover { background-color: #fffcfc; }
         .service-item.selected { border-left: 3px solid var(--accent-color); background-color: #fffcfc; }
-        
         .form-check-input { width: 1.5em; height: 1.5em; cursor: pointer; }
         .btn-book { background-color: var(--accent-color); color: white; border: none; padding: 14px; border-radius: 8px; font-weight: 600; width: 100%; transition: 0.3s; }
         .btn-book:disabled { background-color: #ccc; cursor: not-allowed; }
-
-        /* Reviews */
         .review-score { font-size: 48px; font-weight: 700; }
         .star-rating { color: var(--star-color); }
         .review-item { padding: 20px 0; border-bottom: 1px solid #eee; }
         .review-text { margin-top: 8px; color: #4b4b4b; line-height: 1.6; }
-        
         #loader { display: none; }
     </style>
 </head>
@@ -105,7 +95,7 @@
                         <p class="mb-2 small"><i class="bi bi-telephone me-2"></i> <span id="salon-phone">---</span></p>
                         <p class="mb-2 small"><i class="bi bi-envelope me-2"></i> <span id="salon-email">---</span></p>
                         <p class="mb-4 small"><i class="bi bi-clock me-2"></i> <span id="salon-hours">---</span></p>
-                        
+
                         <hr>
                         <div id="selected-summary" class="mb-4 d-none">
                             <p class="small text-muted mb-2">Dịch vụ đã chọn:</p>
@@ -115,8 +105,10 @@
                                 <span class="fw-bold text-danger fs-5" id="total-price-display">0đ</span>
                             </div>
                         </div>
-                        
-                        <button id="btn-submit" class="btn-book" onclick="processBooking()" disabled>
+
+                        <p class="small text-muted mb-3">Bạn có thể xem chi tiết salon mà không cần đăng nhập. Đăng nhập chỉ bắt buộc khi tiến hành đặt lịch.</p>
+
+                        <button id="btn-submit" class="btn-book" onclick="processBooking()">
                             ĐẶT LỊCH NGAY
                         </button>
                     </div>
@@ -125,59 +117,69 @@
         </div>
     </main>
 
+    <script src="/js/auth.js"></script>
     <script>
-        const API_GATEWAY = "http://localhost:8080"; // Tất cả gọi qua Gateway
+        const API_GATEWAY = "http://localhost:5000";
         const urlParams = new URLSearchParams(window.location.search);
-        const salonId = urlParams.get('id');
+        const salonId = urlParams.get("id");
 
         let selectedServices = [];
+        let offeringsById = {};
 
-        // Mock Reviews dựa trên Review Class (text, rating, userId, createdAt)
         const mockReviews = [
             { id: 1, text: "Dịch vụ rất chuyên nghiệp, nhân viên tay nghề cao.", rating: 5.0, userId: 10, createdAt: "2026-03-10T08:00:00" },
             { id: 2, text: "Không gian sạch đẹp nhưng hơi đông khách vào cuối tuần.", rating: 4.0, userId: 12, createdAt: "2026-03-15T14:30:00" }
         ];
 
         async function initPage() {
-            if (!salonId) { window.location.href = "index.html"; return; }
-            document.getElementById('loader').style.display = 'block';
-            
+            if (!salonId) {
+                window.location.href = "index.html";
+                return;
+            }
+
+            document.getElementById("loader").style.display = "block";
+
             try {
-                // Các route này phải được định nghĩa trong API Gateway
-                const [sRes, cRes, oRes, rRes] = await Promise.all([
+                const [salonRes, categoryRes, offeringRes, reviewRes] = await Promise.all([
                     fetch(`${API_GATEWAY}/api/salons/${salonId}`),
                     fetch(`${API_GATEWAY}/api/categories/salon/${salonId}`),
                     fetch(`${API_GATEWAY}/api/service-offering/salon/${salonId}`),
                     fetch(`${API_GATEWAY}/api/reviews/salon/${salonId}`)
                 ]);
 
-                const salon = sRes.ok ? await sRes.json() : null;
-                const categories = cRes.ok ? await cRes.json() : [];
-                const offerings = oRes.ok ? await oRes.json() : [];
-                const reviews = rRes.ok ? await rRes.json() : mockReviews;
+                const salon = salonRes.ok ? await salonRes.json() : null;
+                const categories = categoryRes.ok ? await categoryRes.json() : [];
+                const offerings = offeringRes.ok ? await offeringRes.json() : [];
+                const reviews = reviewRes.ok ? await reviewRes.json() : mockReviews;
 
                 renderSalon(salon);
                 renderServices(categories, offerings);
                 renderReviews(reviews);
 
-                document.getElementById('loader').style.display = 'none';
-                document.getElementById('content').style.display = 'block';
+                document.getElementById("loader").style.display = "none";
+                document.getElementById("content").style.display = "block";
             } catch (err) {
                 console.error("Fetch Error:", err);
-                document.getElementById('loader').innerHTML = `<div class="alert alert-danger">Lỗi kết nối đến hệ thống Gateway.</div>`;
+                document.getElementById("loader").innerHTML = `<div class="alert alert-danger">Lỗi kết nối đến hệ thống Gateway.</div>`;
             }
         }
 
-        function renderSalon(s) {
-            if(!s) return;
-            document.getElementById('salon-name').innerText = s.name;
-            document.getElementById('salon-address').innerText = `${s.address}, ${s.city}`;
-            document.getElementById('salon-phone').innerText = s.phoneNumber || "N/A";
-            document.getElementById('salon-email').innerText = s.email || "N/A";
-            document.getElementById('salon-hours').innerText = `${s.openTime?.substring(0,5)} - ${s.closeTime?.substring(0,5)}`;
+        function renderSalon(salon) {
+            if (!salon) {
+                return;
+            }
 
-            const imgs = s.images?.length > 0 ? s.images : ['https://images.unsplash.com/photo-1560066984-138dadb4c035?w=800'];
-            document.getElementById('salon-gallery').innerHTML = `
+            document.getElementById("salon-name").innerText = salon.name;
+            document.getElementById("salon-address").innerText = `${salon.address}, ${salon.city}`;
+            document.getElementById("salon-phone").innerText = salon.phoneNumber || "N/A";
+            document.getElementById("salon-email").innerText = salon.email || "N/A";
+            document.getElementById("salon-hours").innerText = `${salon.openTime?.substring(0, 5)} - ${salon.closeTime?.substring(0, 5)}`;
+
+            const imgs = salon.images?.length > 0
+                ? salon.images
+                : ["https://images.unsplash.com/photo-1560066984-138dadb4c035?w=800"];
+
+            document.getElementById("salon-gallery").innerHTML = `
                 <img src="${imgs[0]}" class="main-img" alt="Main">
                 <div class="sub-imgs">
                     <img src="${imgs[1] || imgs[0]}" class="sub-img" alt="Sub 1">
@@ -186,116 +188,175 @@
             `;
         }
 
-        function renderServices(cates, offerings) {
-            const container = document.getElementById('services-menu');
-            if (!offerings.length) { container.innerHTML = "<p>Salon hiện chưa cập nhật dịch vụ.</p>"; return; }
+        function renderServices(categories, offerings) {
+            const container = document.getElementById("services-menu");
+            if (!offerings.length) {
+                container.innerHTML = "<p>Salon hiện chưa cập nhật dịch vụ.</p>";
+                return;
+            }
 
-            container.innerHTML = cates.map(cate => {
-                const sOfCate = offerings.filter(o => o.categoryId == cate.id);
-                if (!sOfCate.length) return "";
+            offeringsById = offerings.reduce((acc, offering) => {
+                acc[offering.id] = offering;
+                return acc;
+            }, {});
+
+            container.innerHTML = categories.map(category => {
+                const servicesOfCategory = offerings.filter(offering => offering.categoryId == category.id);
+                if (!servicesOfCategory.length) {
+                    return "";
+                }
+
                 return `
                     <div class="category-block">
-                        <div class="category-title">${cate.name.toUpperCase()}</div>
-                        ${sOfCate.map(o => `
-                            <div class="service-item d-flex justify-content-between align-items-center" 
-                                 id="item-${o.id}" onclick="toggleService(${o.id}, '${o.name}', ${o.price})">
+                        <div class="category-title">${category.name.toUpperCase()}</div>
+                        ${servicesOfCategory.map(offering => `
+                            <div class="service-item d-flex justify-content-between align-items-center"
+                                 id="item-${offering.id}" onclick="toggleService(event, ${offering.id})">
                                 <div class="pe-3">
-                                    <div class="fw-bold text-dark">${o.name}</div>
-                                    <div class="small text-muted text-truncate" style="max-width: 350px;">${o.description || ''}</div>
-                                    <div class="small text-secondary mt-1"><i class="bi bi-clock"></i> ${o.duration} phút</div>
+                                    <div class="fw-bold text-dark">${offering.name}</div>
+                                    <div class="small text-muted text-truncate" style="max-width: 350px;">${offering.description || ""}</div>
+                                    <div class="small text-secondary mt-1"><i class="bi bi-clock"></i> ${offering.duration} phút</div>
                                 </div>
                                 <div class="text-end">
-                                    <div class="fw-bold text-danger mb-2">${o.price.toLocaleString()}đ</div>
-                                    <input type="checkbox" id="check-${o.id}" class="form-check-input service-checkbox" 
-                                           onclick="event.stopPropagation(); toggleService(${o.id}, '${o.name}', ${o.price})">
+                                    <div class="fw-bold text-danger mb-2">${offering.price.toLocaleString()}đ</div>
+                                    <input type="checkbox" id="check-${offering.id}" class="form-check-input service-checkbox"
+                                           onclick="event.stopPropagation(); toggleService(event, ${offering.id})">
                                 </div>
                             </div>
-                        `).join('')}
+                        `).join("")}
                     </div>
                 `;
-            }).join('');
+            }).join("");
         }
 
-        function toggleService(id, name, price) {
+        function toggleService(evt, id) {
             const checkbox = document.getElementById(`check-${id}`);
             const itemDiv = document.getElementById(`item-${id}`);
-            
-            // Nếu click vào thẻ div thì đảo ngược checkbox, nếu click checkbox thì không cần đảo (vì checkbox tự đảo rồi)
-            if (event.target.type !== 'checkbox') {
+            const offering = offeringsById[id];
+
+            if (!checkbox || !itemDiv || !offering) {
+                return;
+            }
+
+            if (evt.target.type !== "checkbox") {
                 checkbox.checked = !checkbox.checked;
             }
 
             if (checkbox.checked) {
-                selectedServices.push({ id, name, price });
-                itemDiv.classList.add('selected');
+                if (!selectedServices.some(service => service.id === id)) {
+                    selectedServices.push({
+                        id,
+                        name: offering.name,
+                        price: offering.price
+                    });
+                }
+                itemDiv.classList.add("selected");
             } else {
-                selectedServices = selectedServices.filter(s => s.id !== id);
-                itemDiv.classList.remove('selected');
+                selectedServices = selectedServices.filter(service => service.id !== id);
+                itemDiv.classList.remove("selected");
             }
 
             updateSummary();
         }
 
         function updateSummary() {
-            const summaryDiv = document.getElementById('selected-summary');
-            const listDisplay = document.getElementById('selected-items-list');
-            const totalDisplay = document.getElementById('total-price-display');
-            const btnSubmit = document.getElementById('btn-submit');
+            const summaryDiv = document.getElementById("selected-summary");
+            const listDisplay = document.getElementById("selected-items-list");
+            const totalDisplay = document.getElementById("total-price-display");
 
             if (selectedServices.length > 0) {
-                summaryDiv.classList.remove('d-none');
-                btnSubmit.disabled = false;
-                
-                listDisplay.innerHTML = selectedServices.map(s => `
-                    <div class="d-flex justify-content-between small mb-1">
-                        <span>• ${s.name}</span>
-                        <span>${s.price.toLocaleString()}đ</span>
-                    </div>
-                `).join('');
+                summaryDiv.classList.remove("d-none");
 
-                const total = selectedServices.reduce((sum, s) => sum + s.price, 0);
-                totalDisplay.innerText = total.toLocaleString() + 'đ';
+                listDisplay.innerHTML = selectedServices.map(service => `
+                    <div class="d-flex justify-content-between small mb-1">
+                        <span>• ${service.name}</span>
+                        <span>${service.price.toLocaleString()}đ</span>
+                    </div>
+                `).join("");
+
+                const total = selectedServices.reduce((sum, service) => sum + service.price, 0);
+                totalDisplay.innerText = `${total.toLocaleString()}đ`;
             } else {
-                summaryDiv.classList.add('d-none');
-                btnSubmit.disabled = true;
+                summaryDiv.classList.add("d-none");
             }
+
+            updateBookingButtonState();
+        }
+
+        function updateBookingButtonState() {
+            const btnSubmit = document.getElementById("btn-submit");
+            const isLoggedIn = !!SalonHubAuth.getToken();
+
+            if (!isLoggedIn) {
+                btnSubmit.innerText = "ĐĂNG NHẬP ĐỂ ĐẶT LỊCH";
+                return;
+            }
+
+            if (!selectedServices.length) {
+                btnSubmit.innerText = "CHỌN DỊCH VỤ ĐỂ ĐẶT LỊCH";
+                return;
+            }
+
+            btnSubmit.innerText = "ĐẶT LỊCH NGAY";
         }
 
         function renderReviews(reviews) {
-            if (!reviews.length) return;
-            const avg = (reviews.reduce((a, b) => a + b.rating, 0) / reviews.length).toFixed(1);
-            document.getElementById('avg-rating').innerText = avg;
-            document.getElementById('avg-stars').innerHTML = getStars(Math.round(avg));
-            document.getElementById('total-reviews').innerText = `${reviews.length} đánh giá`;
-            document.getElementById('satisfaction-bar').style.width = (avg / 5 * 100) + "%";
+            if (!reviews.length) {
+                document.getElementById("reviews-list").innerHTML = `<p class="text-muted">Chưa có đánh giá nào.</p>`;
+                return;
+            }
 
-            document.getElementById('reviews-list').innerHTML = reviews.map(r => `
+            const avg = (reviews.reduce((sum, review) => sum + review.rating, 0) / reviews.length).toFixed(1);
+            document.getElementById("avg-rating").innerText = avg;
+            document.getElementById("avg-stars").innerHTML = getStars(Math.round(avg));
+            document.getElementById("total-reviews").innerText = `${reviews.length} đánh giá`;
+            document.getElementById("satisfaction-bar").style.width = `${avg / 5 * 100}%`;
+
+            document.getElementById("reviews-list").innerHTML = reviews.map(review => `
                 <div class="review-item">
                     <div class="d-flex justify-content-between align-items-start">
                         <div>
-                            <div class="review-user text-dark">ID Khách hàng: ${r.userId}</div>
-                            <div class="star-rating small">${getStars(r.rating)}</div>
+                            <div class="review-user text-dark">ID khách hàng: ${review.userId}</div>
+                            <div class="star-rating small">${getStars(review.rating)}</div>
                         </div>
-                        <div class="review-date">${new Date(r.createdAt).toLocaleDateString('vi-VN')}</div>
+                        <div class="review-date">${new Date(review.createdAt).toLocaleDateString("vi-VN")}</div>
                     </div>
-                    <div class="review-text">${r.text}</div>
+                    <div class="review-text">${review.text}</div>
                 </div>
-            `).join('');
+            `).join("");
         }
 
         function getStars(num) {
-            let s = "";
-            for(let i=1; i<=5; i++) s += `<i class="bi bi-star${i <= num ? '-fill' : ''}"></i> `;
-            return s;
+            let stars = "";
+            for (let i = 1; i <= 5; i++) {
+                stars += `<i class="bi bi-star${i <= num ? "-fill" : ""}"></i> `;
+            }
+            return stars;
         }
 
         function processBooking() {
-            const ids = selectedServices.map(s => s.id).join(',');
-            // Chuyển sang trang booking kèm theo danh sách ID dịch vụ
+            const ids = selectedServices.map(service => service.id).join(",");
+
+            if (!SalonHubAuth.getToken()) {
+                const redirectTarget = ids
+                    ? `/booking.html?salonId=${salonId}&serviceIds=${ids}`
+                    : `${window.location.pathname}${window.location.search}`;
+                SalonHubAuth.redirectToLogin(redirectTarget);
+                return;
+            }
+
+            if (!ids) {
+                alert("Vui lòng chọn ít nhất một dịch vụ.");
+                return;
+            }
+
             window.location.href = `booking.html?salonId=${salonId}&serviceIds=${ids}`;
         }
 
-        document.addEventListener('DOMContentLoaded', initPage);
+        document.addEventListener("DOMContentLoaded", () => {
+            updateBookingButtonState();
+            initPage();
+        });
     </script>
 </body>
 </html>
