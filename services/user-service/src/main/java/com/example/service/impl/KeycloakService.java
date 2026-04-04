@@ -224,6 +224,43 @@ public class KeycloakService {
             HttpStatus.NOT_FOUND);
     }
 
+    public KeycloakUserDto fetchFirstUserByEmail(String email, String token) {
+        String url = keycloakProperties.getBaseUrl()
+            + "/admin/realms/" + keycloakProperties.getRealm()
+            + "/users?email=" + email;
+
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_JSON);
+        headers.setBearerAuth(token);
+
+        RequestEntity<Void> request = new RequestEntity<>(
+            headers, HttpMethod.GET, URI.create(url));
+
+        ResponseEntity<KeycloakUserDto[]> response = restTemplate.exchange(request, KeycloakUserDto[].class);
+        KeycloakUserDto[] users = response.getBody();
+
+        if (users != null && users.length > 0) {
+            return users[0];
+        }
+        throw new KeycloakException(
+            "KhÃ´ng tÃ¬m tháº¥y user vá»›i email '" + email + "' trÃªn Keycloak.",
+            HttpStatus.NOT_FOUND);
+    }
+
+    public void assignRoleToExistingUser(String usernameOrEmail, UserRole role) {
+        final String accessToken = obtainAdminAccessToken();
+
+        KeycloakUserDto keycloakUser;
+        try {
+            keycloakUser = fetchFirstUserByUsername(usernameOrEmail, accessToken);
+        } catch (KeycloakException ex) {
+            keycloakUser = fetchFirstUserByEmail(usernameOrEmail, accessToken);
+        }
+
+        KeycloakRoleDto roleDto = getRoleByName(keycloakProperties.getClientDbId(), accessToken, role);
+        assignRoleToUser(keycloakUser.getId(), keycloakProperties.getClientDbId(), List.of(roleDto), accessToken);
+    }
+
     public void assignRoleToUser(String userId, String clientId,
                                  List<KeycloakRoleDto> roles, String token) {
         String url = keycloakProperties.getBaseUrl()

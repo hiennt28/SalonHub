@@ -85,8 +85,13 @@
         openRegisterPage();
     }
 
-    function socialLogin() {
-        SalonHubNotify.show("Đăng nhập Google đang được cập nhật. Vui lòng dùng email hoặc đăng ký tài khoản mới.", "error", 3200);
+    async function socialLogin() {
+        try {
+            SalonHubNotify.show("Đang chuyển sang Google...", "success", 900);
+            await SalonHubAuth.beginGoogleLogin(getRedirectUrl());
+        } catch (error) {
+            SalonHubNotify.show(error.message || "Không khởi tạo được đăng nhập Google.", "error", 3200);
+        }
     }
 
     document.addEventListener("DOMContentLoaded", initPage);

@@ -16,4 +16,6 @@ public interface UserService {
     User updateUser(Long id, User user);
 
     User getUserByJwtToken(String jwtToken);
+
+    User getUserByEmail(String email);
 }
