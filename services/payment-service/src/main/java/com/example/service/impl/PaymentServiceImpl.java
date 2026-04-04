@@ -11,12 +11,19 @@ import com.example.payload.response.PaymentLinkResponse;
 import com.example.repository.PaymentOrderRepository;
 import com.example.service.PaymentService;
 import com.stripe.Stripe;
+import com.stripe.exception.SignatureVerificationException;
 import com.stripe.exception.StripeException;
+import com.stripe.model.Event;
+import com.stripe.model.Refund;
 import com.stripe.model.checkout.Session;
+import com.stripe.net.Webhook;
+import com.stripe.param.RefundCreateParams;
 import com.stripe.param.checkout.SessionCreateParams;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 
 @Service
 @RequiredArgsConstructor
@@ -122,5 +129,69 @@ public class PaymentServiceImpl implements PaymentService {
             return true;
         }
         return false;
+    }
+
+    @Value("${stripe.webhook.secret}")
+    private String webhookSecret;
+
+    @Override
+    public void handleWebhook(String payload, String sigHeader) {
+        Event event;
+
+        // 1. Verify chữ ký từ Stripe
+        try {
+            event = Webhook.constructEvent(payload, sigHeader, webhookSecret);
+        } catch (SignatureVerificationException e) {
+            throw new RuntimeException("Invalid Stripe webhook signature!");
+        }
+
+        //2. Chỉ xử lý khi thanh toán thực sự thành công
+        if ("checkout.session.completed".equals(event.getType())) {
+
+            String rawJson = event.getDataObjectDeserializer().getRawJson();
+            JsonObject jsonObject = JsonParser.parseString(rawJson).getAsJsonObject();
+            String sessionId = jsonObject.get("id").getAsString();
+
+            PaymentOrder paymentOrder = getPaymentOrderByPaymentId(sessionId);
+
+            if (!paymentOrder.getStatus().equals(PaymentStatus.PENDING)) return;
+
+            paymentOrder.setStatus(PaymentStatus.SUCCESS);
+            paymentOrderRepository.save(paymentOrder);
+
+            bookingEventProducer.sendBookingUpdateEvent(paymentOrder);
+            notificationEventProducer.sendNotificationCreateEvent(
+                paymentOrder.getBookingId(),
+                paymentOrder.getUserId(),
+                paymentOrder.getSalonId()
+            );
+        }
+    }
+
+    @Override
+    public void refundPayment(Long bookingId) throws StripeException {
+        Stripe.apiKey = stripeSecretKey;
+
+        // Tìm PaymentOrder theo bookingId
+        PaymentOrder paymentOrder = paymentOrderRepository.findByBookingId(bookingId);
+
+        if (paymentOrder == null || !paymentOrder.getStatus().equals(PaymentStatus.SUCCESS)) {
+            throw new RuntimeException("No successful payment found for bookingId: " + bookingId);
+        }
+
+        // Lấy paymentIntent từ Stripe session
+        Session session = Session.retrieve(paymentOrder.getPaymentLinkId());
+        String paymentIntentId = session.getPaymentIntent();
+
+        // Tạo refund
+        RefundCreateParams params = RefundCreateParams.builder()
+            .setPaymentIntent(paymentIntentId)
+            .build();
+
+        Refund.create(params);
+
+        // Cập nhật status
+        paymentOrder.setStatus(PaymentStatus.FAILED);
+        paymentOrderRepository.save(paymentOrder);
     }
 }

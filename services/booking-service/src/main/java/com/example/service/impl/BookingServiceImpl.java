@@ -146,4 +146,13 @@ public class BookingServiceImpl implements BookingService {
     public Booking markBookingConfirmed(PaymentOrder paymentOrder) {
         return updateBookingStatus(paymentOrder.getBookingId(), BookingStatus.CONFIRMED);
     }
+
+    @Override
+    public void savePaymentLink(Long bookingId, String paymentLink) {
+        Booking booking = bookingRepository.findById(bookingId)
+            .orElseThrow(() -> new RuntimeException("Booking not found!"));
+        booking.setPaymentLink(paymentLink);
+        bookingRepository.save(booking);
+    }
+
 }

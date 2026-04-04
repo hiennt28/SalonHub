@@ -23,4 +23,8 @@ public interface PaymentService {
     boolean proceedPaymentStatus(PaymentOrder paymentOrder,
                                  String paymentId,
                                  String paymentLinkId);
+
+    void handleWebhook(String payload, String sigHeader);
+
+    void refundPayment(Long bookingId) throws StripeException;
 }

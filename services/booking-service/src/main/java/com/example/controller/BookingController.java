@@ -3,6 +3,7 @@ package com.example.controller;
 import com.example.domain.BookingStatus;
 import com.example.domain.PaymentMethod;
 import com.example.mapper.BookingMapper;
+import com.example.message.BookingEventProducer;
 import com.example.model.Booking;
 import com.example.payload.dto.*;
 import com.example.payload.response.PaymentLinkResponse;
@@ -18,6 +19,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
+import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -30,40 +32,38 @@ public class BookingController {
     private final UserFeignClient userFeignClient;
     private final ServiceOfferingFeignClient serviceOfferingFeignClient;
     private final PaymentFeignClient paymentFeignClient;
+    private final BookingEventProducer bookingEventProducer;
 
     @PostMapping
-    public ResponseEntity<PaymentLinkResponse> createBooking(
-            @RequestParam Long salonId,
-            @RequestParam PaymentMethod paymentMethod,
-            @RequestBody BookingRequestDto bookingRequestDto,
-            @RequestHeader(HttpHeaders.AUTHORIZATION) String jwtToken) {
+    public ResponseEntity<Map<String, String>> createBooking(
+        @RequestParam Long salonId,
+        @RequestParam PaymentMethod paymentMethod,
+        @RequestBody BookingRequestDto bookingRequestDto,
+        @RequestHeader(HttpHeaders.AUTHORIZATION) String jwtToken) {
+
 
         UserDto userDto = userFeignClient.getUserProfile(jwtToken).getBody();
         SalonDto salonDto = salonFeignClient.getSalonById(salonId).getBody();
-
         Set<ServiceOfferingDto> serviceOfferingDtoSet = serviceOfferingFeignClient
-                .getServiceOfferingsByIds(bookingRequestDto.getServiceOfferingIds()).getBody();
+            .getServiceOfferingsByIds(bookingRequestDto.getServiceOfferingIds()).getBody();
+
 
         Booking createdBooking = bookingService.createBooking(
-                bookingRequestDto,
-                userDto,
-                salonDto,
-                serviceOfferingDtoSet);
+            bookingRequestDto,
+            userDto,
+            salonDto,
+            serviceOfferingDtoSet);
 
         BookingDto bookingDto = BookingMapper.mapToBookingDto(createdBooking);
-        PaymentLinkResponse paymentLinkResponse = null;
 
-        try {
-            paymentLinkResponse = paymentFeignClient.createPaymentLink(
-                    bookingDto,
-                    paymentMethod,
-                    jwtToken).getBody();
-        } catch (Exception exp) {
-            throw new RuntimeException("Could not create payment link!");
-        }
-        return new ResponseEntity<>(paymentLinkResponse, HttpStatus.OK);
+        // Publish sang Payment Service qua RabbitMQ thay vì gọi thẳng
+        bookingEventProducer.sendPaymentCreateEvent(bookingDto, paymentMethod);
+
+        return ResponseEntity.accepted().body(Map.of(
+            "bookingId", createdBooking.getId().toString(),
+            "status", "PENDING"
+        ));
     }
-
     @GetMapping("/customer")
     public ResponseEntity<Set<BookingDto>> getBookingsByCustomer(
             @RequestHeader(HttpHeaders.AUTHORIZATION) String jwtToken
@@ -127,6 +127,58 @@ public class BookingController {
         SalonDto salonDto = salonFeignClient.getSalonByOwnerAccessToken(jwtToken).getBody();
         SalonReportDto report = bookingService.getSalonReport(salonDto.getId());
         return new ResponseEntity<>(report, HttpStatus.OK);
+    }
+    @GetMapping("/{bookingId}/payment-link")
+    public ResponseEntity<Map<String, String>> getPaymentLink(
+        @PathVariable Long bookingId) {
+
+        Booking booking = bookingService.getBookingById(bookingId);
+
+        if (booking.getPaymentLink() == null) {
+            return ResponseEntity.accepted().body(Map.of(
+                "status", "PENDING"
+            ));
+        }
+
+        return ResponseEntity.ok(Map.of(
+            "status", "READY",
+            "paymentLink", booking.getPaymentLink()
+        ));
+    }
+
+    @DeleteMapping("/{bookingId}")
+    public ResponseEntity<Map<String, String>> cancelBooking(
+        @PathVariable Long bookingId,
+        @RequestHeader(HttpHeaders.AUTHORIZATION) String jwtToken
+    ) {
+        Booking booking = bookingService.getBookingById(bookingId);
+
+        // Kiểm tra booking có thể hủy không
+        if (booking.getStatus().equals(BookingStatus.CANCELLED)) {
+            throw new RuntimeException("Booking đã bị hủy rồi!");
+        }
+
+        // Lưu status cũ để rollback nếu cần
+        BookingStatus previousStatus = booking.getStatus();
+
+        // Hủy booking
+        bookingService.updateBookingStatus(bookingId, BookingStatus.CANCELLED);
+
+        // Nếu đã thanh toán thì hoàn tiền
+        if (previousStatus.equals(BookingStatus.CONFIRMED)) {
+            try {
+                paymentFeignClient.refundPayment(bookingId);
+            } catch (Exception e) {
+                // Rollback booking về status cũ
+                bookingService.updateBookingStatus(bookingId, previousStatus);
+                throw new RuntimeException("Không thể hủy lúc này, vui lòng thử lại sau!");
+            }
+        }
+
+        return ResponseEntity.ok(Map.of(
+            "message", "Hủy booking thành công",
+            "bookingId", bookingId.toString()
+        ));
     }
 
 

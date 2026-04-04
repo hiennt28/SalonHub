@@ -25,8 +25,18 @@ public class Booking {
 
     @ElementCollection
     private Set<Long> serviceOfferingIds;
-
+    @Enumerated(EnumType.STRING)
     private BookingStatus status = BookingStatus.PENDING;
 
     private Double totalPrice;
+
+    @Column(columnDefinition = "TEXT")
+    private String paymentLink;
+    private LocalDateTime createdAt;
+
+    @PrePersist
+    public void prePersist() {
+        this.createdAt = LocalDateTime.now();
+    }
+
 }

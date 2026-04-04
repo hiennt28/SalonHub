@@ -26,4 +26,7 @@ public interface BookingService {
     SalonReportDto getSalonReport(Long salonId);
 
     Booking markBookingConfirmed(PaymentOrder paymentOrder);
+
+    void savePaymentLink(Long bookingId, String paymentLink);
+
 }

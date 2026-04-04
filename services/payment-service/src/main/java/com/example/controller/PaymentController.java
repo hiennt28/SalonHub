@@ -56,4 +56,22 @@ public class PaymentController {
         return new ResponseEntity<>(paymentOrder, HttpStatus.OK);
     }
 
+    @PostMapping("/webhook")
+    public ResponseEntity<Void> handleStripeWebhook(
+        @RequestBody String payload,
+        @RequestHeader("Stripe-Signature") String sigHeader
+    ) {
+        paymentService.handleWebhook(payload, sigHeader);
+        return ResponseEntity.ok().build();
+    }
+
+    @PostMapping("/refund/{bookingId}")
+    public ResponseEntity<Void> refundPayment(
+        @PathVariable Long bookingId
+    ) throws StripeException {
+        paymentService.refundPayment(bookingId);
+        return ResponseEntity.ok().build();
+    }
+
+
 }
