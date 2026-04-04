@@ -296,7 +296,7 @@
 
             const newBooking = await bookingRes.json();
 
-            const paymentRes = await fetch(`${API_GATEWAY}/api/payments/create`, {
+            const paymentRes = await fetch(`${API_GATEWAY}/api/payments/create?paymentMethod=STRIPE`, {
                 method: "POST",
                 headers: {
                     "Content-Type": "application/json",

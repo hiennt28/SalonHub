@@ -26,6 +26,20 @@ public class RabbitMqConfig {
 
     @Bean
     public Queue createBookingQueue() {
-        return new Queue("booking-queue");
+        return new Queue("booking-queue",true);
+    }
+
+    @Bean
+    public Queue createPaymentQueue() {
+        return new Queue("payment-queue");
+    }
+    // RabbitMqConfig.java - thêm queue
+    @Bean
+    public Queue paymentLinkQueue() {
+        return new Queue("payment-link-queue");
+    }
+    @Bean
+    public Queue bookingCancelQueue() {
+        return new Queue("booking-cancel-queue");
     }
 }
