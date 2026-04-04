@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>Đăng nhập | SalonHub</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Nhúng Keycloak JS từ server Keycloak của bạn -->
+    <script src="http://localhost:8080/js/keycloak.js"></script>
+    <style>
+        body { background: #f4f7f6; height: 100vh; display: flex; align-items: center; }
+        .login-card { max-width: 400px; margin: auto; padding: 30px; border-radius: 15px; background: #fff; box-shadow: 0 10px 30px rgba(0,0,0,0.1); }
+        .btn-salon { background: #ff385c; color: white; border: none; padding: 12px; }
+        .btn-salon:hover { background: #e31c5f; color: white; }
+    </style>
+</head>
+<body>
+
+<div class="login-card w-100">
+    <h3 class="fw-bold text-center mb-4">Đăng nhập SalonHub</h3>
+    
+    <div class="mb-3">
+        <label class="form-label">Tên đăng nhập</label>
+        <input type="text" id="username" class="form-control" placeholder="Nhập username">
+    </div>
+    
+    <div class="mb-4">
+        <label class="form-label">Mật khẩu</label>
+        <input type="password" id="password" class="form-control" placeholder="••••••••">
+    </div>
+
+    <button class="btn btn-salon w-100 fw-bold mb-3" onclick="handleLogin()">ĐĂNG NHẬP</button>
+    
+    <div class="text-center">
+        <p class="small mb-2">Hoặc đăng nhập bằng</p>
+        <button class="btn btn-outline-dark w-100 mb-3" onclick="socialLogin()">
+            <img src="https://uid-static.imgix.net/google-logo.png" width="18" class="me-2"> Google
+        </button>
+        <p class="small">Chưa có tài khoản? <a href="javascript:void(0)" onclick="handleRegister()" class="text-danger fw-bold">Đăng ký ngay</a></p>
+    </div>
+</div>
+
+<script>
+    // 1. Khởi tạo Keycloak
+    const keycloak = new Keycloak({
+        url: 'http://localhost:8080',
+        realm: 'salon-hub',
+        clientId: 'salon-client'
+    });
+
+    async function initKeycloak() {
+        try {
+            await keycloak.init({ checkLoginIframe: false });
+        } catch (err) {
+            console.error("Lỗi khởi tạo Keycloak", err);
+        }
+    }
+
+    // 2. Xử lý Đăng nhập thủ công bằng Form của bạn
+    async function handleLogin() {
+        const user = document.getElementById('username').value;
+        const pass = document.getElementById('password').value;
+
+        if(!user || !pass) {
+            alert("Vui lòng nhập đủ thông tin!");
+            return;
+        }
+
+        // Với Keycloak, cách chuẩn nhất vẫn là gọi keycloak.login()
+        // Nếu bạn muốn dùng form tự tạo hoàn toàn (Direct Grant), 
+        // bạn sẽ phải gọi API của Keycloak qua fetch.
+        try {
+            const response = await fetch('http://localhost:8080/realms/salon-hub/protocol/openid-connect/token', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: new URLSearchParams({
+                    'client_id': 'salon-client',
+                    'grant_type': 'password',
+                    'username': user,
+                    'password': pass,
+                    'scope': 'openid'
+                })
+            });
+
+            if (response.ok) {
+                const data = await response.json();
+                localStorage.setItem('token', data.access_token);
+                localStorage.setItem('refresh_token', data.refresh_token);
+                
+                alert("Đăng nhập thành công!");
+                window.location.href = "index.html";
+            } else {
+                alert("Sai tên đăng nhập hoặc mật khẩu!");
+            }
+        } catch (error) {
+            alert("Lỗi kết nối đến Keycloak Server!");
+        }
+    }
+
+    // 3. Xử lý Đăng ký (Chuyển sang trang Register của Keycloak)
+    function handleRegister() {
+        keycloak.register(); 
+    }
+
+    // 4. Social Login (Google/Facebook)
+    function socialLogin() {
+        keycloak.login({ idpHint: 'google' });
+    }
+
+    initKeycloak();
+</script>
+
+</body>
+</html>

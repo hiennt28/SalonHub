@@ -3,14 +3,30 @@ spring:
     name: salon-service
 
   datasource:
-    url: jdbc:postgresql://localhost:5432/SalonServiceDB
-    username: postgres
-    password: 123456
+    # Lưu ý: Khi chạy Docker, bạn sẽ đổi localhost thành tên container postgres
+    url: jdbc:postgresql://${DB_HOST:localhost}:5432/SalonServiceDB
+    username: ${DB_USERNAME:postgres}
+    password: ${DB_PASSWORD:123456}
+    driver-class-name: org.postgresql.Driver
 
   jpa:
     hibernate:
-      ddl-auto: update
+      ddl-auto: create
     database-platform: org.hibernate.dialect.PostgreSQLDialect
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+    # QUAN TRỌNG: Trì hoãn khởi tạo data cho đến khi Hibernate tạo xong bảng
+    defer-datasource-initialization: true
+
+  sql:
+    init:
+      # Thay vì always, hãy dùng embedded nếu bạn dùng H2 
+      # Hoặc giữ always nhưng phải đi kèm với dòng defer ở trên
+      mode: always
+      # Nếu file của bạn là import.sql, Spring Boot 3 đôi khi yêu cầu chỉ định rõ
+      data-locations: classpath:import.sql
 
 server:
   port: 5002
@@ -18,8 +34,11 @@ server:
 eureka:
   instance:
     prefer-ip-address: true
+    # Tên hiển thị trên Eureka Dashboard
+    instance-id: ${spring.application.name}:${server.port}
   client:
     fetch-registry: true
     register-with-eureka: true
     service-url:
-      defaultZone: "http://localhost:8761/eureka/"
+      # Khi lên Docker, biến EUREKA_SERVER sẽ giúp kết nối đúng container
+      defaultZone: http://${EUREKA_SERVER:localhost}:8761/eureka/

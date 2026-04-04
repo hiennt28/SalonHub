@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SalonHub | Đặt lịch chuyên nghiệp</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+
+    <style>
+        :root { --primary-color: #1a1a1a; --accent-color: #ff385c; }
+        body { font-family: 'Inter', sans-serif; color: var(--primary-color); background-color: #fff; }
+        .navbar { padding: 15px 0; border-bottom: 1px solid #ebebeb; }
+        
+        /* Auth & Notification Styles */
+        .nav-auth-wrapper { display: flex; align-items: center; gap: 20px; }
+        .noti-badge-wrapper { position: relative; cursor: pointer; font-size: 1.4rem; color: #484848; }
+        .noti-dot { 
+            position: absolute; top: 2px; right: 0; width: 10px; height: 10px; 
+            background: var(--accent-color); border: 2px solid white; border-radius: 50%; 
+            display: none; /* Hiện khi có thông báo mới */
+        }
+        .user-avatar-btn {
+            border: 1px solid #ddd; background: white; border-radius: 30px;
+            padding: 5px 12px; display: flex; align-items: center; gap: 8px;
+            transition: 0.3s;
+        }
+        .user-avatar-btn:hover { box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+
+        /* Existing Styles */
+        .hero { padding: 40px 0; background: #f7f7f7; border-radius: 0 0 40px 40px; margin-bottom: 40px; }
+        .search-bar { background: white; padding: 10px; border-radius: 50px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); max-width: 600px; margin: 0 auto; }
+        .salon-card { border: none; cursor: pointer; transition: 0.3s; margin-bottom: 20px; }
+        .salon-img-wrapper { position: relative; overflow: hidden; border-radius: 12px; aspect-ratio: 1/1; background: #eee; }
+        .salon-img { width: 100%; height: 100%; object-fit: cover; transition: 0.5s; }
+        .salon-card:hover .salon-img { transform: scale(1.05); }
+        .location { color: #717171; font-size: 0.9rem; }
+        .info-row { font-size: 0.85rem; color: #484848; margin-top: 4px; }
+        #loader { display: none; }
+    </style>
+</head>
+<body>
+
+    <!-- Navbar -->
+    <nav class="navbar sticky-top bg-white">
+        <div class="container d-flex justify-content-between align-items-center">
+            <a class="navbar-brand fw-bold fs-3" href="/">
+                <i class="bi bi-stars text-danger"></i> SalonHub
+            </a>
+
+            <!-- Khu vực Auth đã cập nhật -->
+            <div id="auth-section">
+                <!-- Sẽ được render bởi JavaScript (Nút đăng nhập HOẶC Icon thông báo) -->
+                <div class="spinner-border spinner-border-sm text-muted"></div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero -->
+    <section class="hero text-center">
+        <div class="container">
+            <h1 class="fw-bold mb-3">Tìm Salon tại thành phố của bạn</h1>
+            <div class="search-bar d-flex align-items-center px-4">
+                <i class="bi bi-search text-muted me-3"></i>
+                <input type="text" class="form-control border-0 shadow-none" placeholder="Nhập tên thành phố..." id="search-input">
+                <button class="btn btn-danger rounded-pill px-4" onclick="searchSalons()">Tìm</button>
+            </div>
+        </div>
+    </section>
+
+    <!-- Main Content -->
+    <main class="container">
+        <div class="row g-4" id="salon-grid">
+            <!-- Data load động -->
+        </div>
+        <div id="loader" class="text-center py-5">
+            <div class="spinner-grow text-danger"></div>
+        </div>
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        const API_GATEWAY = "http://localhost:5000";
+
+        // --- HÀM XỬ LÝ AUTH & GIAO DIỆN NAVBAR ---
+        function renderNavbar() {
+            const authSection = document.getElementById('auth-section');
+            const token = localStorage.getItem('token');
+
+            if (!token) {
+                // Trường hợp CHƯA đăng nhập
+                authSection.innerHTML = `
+                    <a href="/login.html" class="btn btn-outline-dark rounded-pill px-4 fw-bold">
+                        <i class="bi bi-person-circle me-2"></i> Đăng nhập
+                    </a>
+                `;
+            } else {
+                // Trường hợp ĐÃ đăng nhập
+                authSection.innerHTML = `
+                    <div class="nav-auth-wrapper">
+                        <!-- Nút Thông báo -->
+                        <a href="/notification.html" class="noti-badge-wrapper">
+                            <i class="bi bi-bell"></i>
+                            <span id="nav-noti-dot" class="noti-dot"></span>
+                        </a>
+
+                        <!-- Dropdown User -->
+                        <div class="dropdown">
+                            <button class="user-avatar-btn dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                                <i class="bi bi-list"></i>
+                                <i class="bi bi-person-circle fs-4"></i>
+                            </button>
+                            <ul class="dropdown-menu dropdown-menu-end shadow border-0 mt-2">
+                                <li><a class="dropdown-item fw-bold" href="/my-bookings.html">Lịch hẹn của tôi</a></li>
+                                <li><a class="dropdown-item" href="/notification.html">Thông báo</a></li>
+                                <li><hr class="dropdown-divider"></li>
+                                <li><a class="dropdown-item text-danger" href="#" onclick="logout()">Đăng xuất</a></li>
+                            </ul>
+                        </div>
+                    </div>
+                `;
+                checkUnreadNotifications();
+            }
+        }
+
+        // Kiểm tra xem có thông báo chưa đọc không để hiện chấm đỏ
+        async function checkUnreadNotifications() {
+            const userId = localStorage.getItem('userId');
+            const token = localStorage.getItem('token');
+            if(!userId || !token) return;
+
+            try {
+                const res = await fetch(`${API_GATEWAY}/api/notifications/user/${userId}`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                const notis = await res.json();
+                const hasUnread = notis.some(n => !n.isRead);
+                if (hasUnread) {
+                    document.getElementById('nav-noti-dot').style.display = 'block';
+                }
+            } catch (e) { console.error("Noti check failed"); }
+        }
+
+        function logout() {
+            localStorage.clear();
+            window.location.reload();
+        }
+
+        // --- HÀM LOAD SALON (Giữ nguyên logic cũ của bạn) ---
+        async function loadSalons(city = '') {
+            const grid = document.getElementById('salon-grid');
+            const loader = document.getElementById('loader');
+            grid.innerHTML = '';
+            loader.style.display = 'block';
+
+            try {
+                let url = city ? `${API_GATEWAY}/api/salons/search?city=${city}` : `${API_GATEWAY}/api/salons`;
+                const res = await fetch(url);
+                const salons = await res.json();
+                loader.style.display = 'none';
+
+                if (!salons || salons.length === 0) {
+                    grid.innerHTML = '<div class="col-12 text-center py-5">Không tìm thấy salon nào.</div>';
+                    return;
+                }
+
+                salons.forEach(s => {
+                    const salonName = s.name || "Salon chưa đặt tên";
+                    const firstImage = (s.images && s.images.length > 0) ? s.images[0] : 'https://images.unsplash.com/photo-1521590832167-7bcbfaa6381f?q=80&w=500';
+                    const workingHours = (s.openTime && s.closeTime) ? `${s.openTime.substring(0,5)} - ${s.closeTime.substring(0,5)}` : 'Đang cập nhật';
+
+                    grid.innerHTML += `
+                        <div class="col-lg-3 col-md-4 col-sm-6">
+                            <div class="salon-card" onclick="goToDetails(${s.id})">
+                                <div class="salon-img-wrapper mb-2">
+                                    <img src="${firstImage}" class="salon-img" alt="${salonName}">
+                                </div>
+                                <div class="fw-bold text-truncate" title="${salonName}">${salonName}</div>
+                                <div class="location text-truncate"><i class="bi bi-geo-alt"></i> ${s.city || 'Việt Nam'}</div>
+                                <div class="info-row">
+                                    <i class="bi bi-clock"></i> Giờ mở cửa: ${workingHours}
+                                </div>
+                                <div class="info-row fw-semibold text-danger">
+                                    <i class="bi bi-telephone"></i> ${s.phoneNumber || 'N/A'}
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                });
+            } catch (e) {
+                loader.style.display = 'none';
+                grid.innerHTML = `<div class="col-12 text-center text-danger">Lỗi kết nối đến hệ thống.</div>`;
+            }
+        }
+
+        function goToDetails(id) {
+            window.location.href = `/salon-detail.html?id=${id}`;
+        }
+
+        function searchSalons() {
+            const city = document.getElementById('search-input').value;
+            loadSalons(city);
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            renderNavbar(); // Kiểm tra đăng nhập để hiện UI phù hợp
+            loadSalons();   // Load dữ liệu salon
+        });
+    </script>
+</body>
+</html>
