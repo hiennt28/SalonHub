@@ -7,6 +7,7 @@ public class SalonMapper {
     public static SalonDto mapToSalonDto(Salon salon) {
         SalonDto salonDto = new SalonDto();
 
+        salonDto.setName(salon.getName());
         salonDto.setId(salon.getId());
         salonDto.setEmail(salon.getEmail());
         salonDto.setCity(salon.getCity());

@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Thông báo | SalonHub</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+    <!-- SockJS & STOMP để dùng WebSocket -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/sockjs-client/1.6.1/sockjs.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/stomp.js/2.3.3/stomp.min.js"></script>
+    
+    <style>
+        :root { --primary-color: #ff385c; }
+        body { background-color: #f7f7f7; font-family: 'Inter', sans-serif; }
+        
+        .noti-container { max-width: 600px; margin: 30px auto; }
+        .noti-card { 
+            border: none; border-radius: 16px; transition: 0.2s; 
+            border-left: 4px solid transparent; cursor: pointer;
+            margin-bottom: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.03);
+        }
+        .noti-card.unread { border-left-color: var(--primary-color); background-color: #fff5f6; }
+        .noti-card:hover { transform: translateX(5px); background-color: #fcfcfc; }
+        
+        .noti-icon { 
+            width: 45px; height: 45px; border-radius: 50%; 
+            display: flex; align-items: center; justify-content: center; font-size: 20px;
+        }
+        .bg-success-light { background: #e8f5e9; color: #2e7d32; }
+        .bg-info-light { background: #e3f2fd; color: #1565c0; }
+        
+        .unread-dot { width: 8px; height: 8px; background: var(--primary-color); border-radius: 50%; display: inline-block; }
+        
+        #empty-state { padding: 100px 0; text-align: center; color: #999; }
+    </style>
+</head>
+<body>
+
+<div class="container noti-container">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h3 class="fw-bold m-0">Thông báo <span id="unread-count" class="badge rounded-pill bg-danger" style="font-size: 0.8rem; vertical-align: middle;">0</span></h3>
+        <button class="btn btn-sm btn-outline-secondary" onclick="markAllAsRead()">Đánh dấu tất cả đã đọc</button>
+    </div>
+
+    <!-- Danh sách thông báo -->
+    <div id="notification-list">
+        <!-- Loading State -->
+        <div class="text-center py-5" id="noti-loader">
+            <div class="spinner-border text-danger"></div>
+        </div>
+    </div>
+
+    <!-- Empty State -->
+    <div id="empty-state" class="d-none">
+        <i class="bi bi-bell-slash fs-1 d-block mb-3"></i>
+        <p>Bạn chưa có thông báo nào</p>
+    </div>
+</div>
+
+<script>
+    const API_GATEWAY = "http://localhost:5000";
+    const userId = localStorage.getItem('userId'); // Giả sử bạn lưu userId khi login
+    const token = localStorage.getItem('token');
+    let stompClient = null;
+
+    // 1. Khởi tạo & Kết nối WebSocket
+    function connectWebSocket() {
+        const socket = new SockJS(`${API_GATEWAY}/ws`);
+        stompClient = Stomp.over(socket);
+        
+        stompClient.connect({ Authorization: `Bearer ${token}` }, function (frame) {
+            console.log('Connected: ' + frame);
+            
+            // Subscribe vào kênh cá nhân của user
+            stompClient.subscribe(`/user/${userId}/queue/notifications`, function (notification) {
+                const notiData = JSON.parse(notification.body);
+                showNewNotification(notiData);
+            });
+        });
+    }
+
+    // 2. Tải danh sách thông báo cũ từ Database
+    async function loadNotifications() {
+        try {
+            const res = await fetch(`${API_GATEWAY}/api/notifications/user/${userId}`, {
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+            const notifications = await res.json();
+            
+            document.getElementById('noti-loader').classList.add('d-none');
+            
+            if (notifications.length === 0) {
+                document.getElementById('empty-state').classList.remove('d-none');
+                return;
+            }
+
+            notifications.forEach(noti => renderNotification(noti, 'append'));
+            updateUnreadCount();
+        } catch (err) {
+            console.error("Lỗi tải thông báo:", err);
+        }
+    }
+
+    // 3. Render giao diện một thông báo
+    function renderNotification(noti, method = 'prepend') {
+        const list = document.getElementById('notification-list');
+        const isUnread = !noti.isRead;
+        
+        const html = `
+            <div class="card noti-card p-3 ${isUnread ? 'unread' : ''}" onclick="markAsRead('${noti.id}', this)">
+                <div class="d-flex align-items-start">
+                    <div class="noti-icon ${noti.type === 'PAYMENT_SUCCESS' ? 'bg-success-light' : 'bg-info-light'} me-3">
+                        <i class="bi ${noti.type === 'PAYMENT_SUCCESS' ? 'bi-check-circle' : 'bi-info-circle'}"></i>
+                    </div>
+                    <div class="flex-grow-1">
+                        <div class="d-flex justify-content-between">
+                            <h6 class="mb-1 fw-bold">${noti.title}</h6>
+                            <small class="text-muted" style="font-size: 0.7rem;">${formatTime(noti.createdAt)}</small>
+                        </div>
+                        <p class="mb-0 text-secondary small">${noti.message}</p>
+                    </div>
+                    ${isUnread ? '<div class="unread-dot ms-2"></div>' : ''}
+                </div>
+            </div>
+        `;
+
+        if (method === 'prepend') {
+            list.insertAdjacentHTML('afterbegin', html);
+        } else {
+            list.insertAdjacentHTML('beforeend', html);
+        }
+    }
+
+    // 4. Xử lý khi có thông báo mới đẩy về qua WebSocket
+    function showNewNotification(noti) {
+        document.getElementById('empty-state').classList.add('d-none');
+        renderNotification(noti, 'prepend');
+        updateUnreadCount();
+        
+        // Hiệu ứng trình duyệt (nếu muốn)
+        if (Notification.permission === "granted") {
+            new Notification(noti.title, { body: noti.message });
+        }
+    }
+
+    async function markAsRead(id, element) {
+        if (!element.classList.contains('unread')) return;
+        
+        try {
+            await fetch(`${API_GATEWAY}/api/notifications/${id}/read`, {
+                method: 'PUT',
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+            element.classList.remove('unread');
+            element.querySelector('.unread-dot')?.remove();
+            updateUnreadCount();
+        } catch (err) { console.error(err); }
+    }
+
+    function updateUnreadCount() {
+        const count = document.querySelectorAll('.noti-card.unread').length;
+        document.getElementById('unread-count').innerText = count;
+    }
+
+    function formatTime(dateStr) {
+        const date = new Date(dateStr);
+        return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + ' ' + date.toLocaleDateString();
+    }
+
+    // Khởi tạo
+    document.addEventListener('DOMContentLoaded', () => {
+        loadNotifications();
+        connectWebSocket();
+        
+        // Xin quyền trình duyệt
+        if (Notification.permission !== "granted") {
+            Notification.requestPermission();
+        }
+    });
+</script>
+</body>
+</html>

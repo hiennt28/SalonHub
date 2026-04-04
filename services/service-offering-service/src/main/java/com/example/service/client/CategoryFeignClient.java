@@ -1,6 +1,6 @@
 package com.example.service.client;
 
-import com.example.service.offering.service.payload.dto.CategoryDto;
+import com.example.payload.dto.CategoryDto;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;

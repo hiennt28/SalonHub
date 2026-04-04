@@ -2,15 +2,33 @@ spring:
   application:
     name: service-offering-service
   datasource:
-    url: jdbc:postgresql://localhost:5432/ServiceOfferingServiceDB
-    username: postgres
-    password: 123456
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/ServiceOfferingServiceDB}
+    username: ${SPRING_DATASOURCE_USERNAME:postgres}
+    password: ${SPRING_DATASOURCE_PASSWORD:123456}
+    driver-class-name: org.postgresql.Driver
+      
   jpa:
     hibernate:
-      ddl-auto: update
+      ddl-auto: create
     database-platform: org.hibernate.dialect.PostgreSQLDialect
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+    # QUAN TRỌNG: Trì hoãn khởi tạo data cho đến khi Hibernate tạo xong bảng
+    defer-datasource-initialization: true
+
+  sql:
+    init:
+      # Thay vì always, hãy dùng embedded nếu bạn dùng H2 
+      # Hoặc giữ always nhưng phải đi kèm với dòng defer ở trên
+      mode: always
+      # Nếu file của bạn là import.sql, Spring Boot 3 đôi khi yêu cầu chỉ định rõ
+      data-locations: classpath:import.sql
+
 server:
   port: 5004
+
 eureka:
   instance:
     prefer-ip-address: true
@@ -18,4 +36,4 @@ eureka:
     fetch-registry: true
     register-with-eureka: true
     service-url:
-      defaultZone: "http://localhost:8761/eureka/"
+      defaultZone: ${EUREKA_CLIENT_SERVICE_URL_DEFAULTZONE:http://localhost:8761/eureka/}

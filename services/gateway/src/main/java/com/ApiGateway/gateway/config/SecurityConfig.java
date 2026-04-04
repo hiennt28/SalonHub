@@ -23,33 +23,40 @@ import java.util.*;
 @RequiredArgsConstructor
 public class SecurityConfig {
 
-
     @Bean
-    public SecurityWebFilterChain springSecurityFilterChain(
-            ServerHttpSecurity serverHttpSecurity) {
-        serverHttpSecurity.authorizeExchange(
-                        exchanges -> exchanges
-                                .pathMatchers("/auth/**").permitAll()
-                                .pathMatchers("/api/notifications/ws/**").permitAll()
-                                .pathMatchers(
-                                        "/api/salons/**",
-                                        "/api/categories/**",
-                                        "/api/notifications/**",
-                                        "/api/bookings/**",
-                                        "/api/payments/**",
-                                        "/api/service-offering/**",
-                                        "/api/users/**",
-                                        "/api/reviews/**"
-                                ).hasAnyRole("CUSTOMER", "SALON_OWNER", "ADMIN")
-                                .pathMatchers("/api/categories/salon-owner/**",
-                                        "/api/notifications/salon-owner/**",
-                                        "/api/service-offering/salon-owner/**"
-                                ).hasRole("SALON_OWNER")
-                )
-                .oauth2ResourceServer(oAuth2ResourceServerSpec -> oAuth2ResourceServerSpec
-                        .jwt(jwtSpec -> jwtSpec.jwtAuthenticationConverter(grantedAuthoritiesExtractor())));
+    public SecurityWebFilterChain springSecurityFilterChain(ServerHttpSecurity serverHttpSecurity) {
+        serverHttpSecurity
+            .authorizeExchange(exchanges -> exchanges
+                // 1. CÁC ĐƯỜNG DẪN MỞ HOÀN TOÀN (PUBLIC)
+                .pathMatchers("/auth/**").permitAll()
+                .pathMatchers("/api/notifications/ws/**").permitAll()
+                // Cho phép GET (xem) danh sách salon và chi tiết salon mà không cần đăng nhập
+                .pathMatchers(org.springframework.http.HttpMethod.GET, "/api/salons/**").permitAll()
+                .pathMatchers(org.springframework.http.HttpMethod.GET, "/api/categories/**").permitAll()
+                .pathMatchers(org.springframework.http.HttpMethod.GET, "/api/service-offering/**").permitAll()
+                .pathMatchers(org.springframework.http.HttpMethod.GET, "/api/reviews/**").permitAll()
+
+                // 2. CÁC ĐƯỜNG DẪN DÀNH RIÊNG CHO CHỦ SALON (SALON_OWNER)
+                .pathMatchers(
+                    "/api/categories/salon-owner/**",
+                    "/api/notifications/salon-owner/**",
+                    "/api/service-offering/salon-owner/**",
+                    "/api/salons/owner/**" // Thêm đường dẫn lấy salon của chủ
+                ).hasRole("SALON_OWNER")
+
+                // 3. CÁC ĐƯỜNG DẪN CẦN ĐĂNG NHẬP MỚI ĐƯỢC LÀM (POST, PUT, DELETE hoặc Booking)
+                .pathMatchers("/api/bookings/**").hasAnyRole("CUSTOMER", "SALON_OWNER", "ADMIN")
+                .pathMatchers("/api/payments/**").hasAnyRole("CUSTOMER", "SALON_OWNER", "ADMIN")
+
+                // Tất cả các request còn lại (ví dụ POST/PUT vào /api/salons) phải có quyền Admin hoặc Owner
+                .anyExchange().authenticated()
+            )
+            .oauth2ResourceServer(oAuth2ResourceServerSpec -> oAuth2ResourceServerSpec
+                .jwt(jwtSpec -> jwtSpec.jwtAuthenticationConverter(grantedAuthoritiesExtractor())));
+
         serverHttpSecurity.csrf(ServerHttpSecurity.CsrfSpec::disable)
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()));
+
         return serverHttpSecurity.build();
     }
 
