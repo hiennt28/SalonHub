@@ -11,6 +11,7 @@ import org.springframework.stereotype.Component;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.stream.Stream;
 
 @Slf4j
 @Component
@@ -21,22 +22,27 @@ public class BookingScheduler {
 
     @Scheduled(fixedRate = 30000)
     public void cancelExpiredBookings() {
-        LocalDateTime expiryTime = LocalDateTime.now().minusMinutes(1);
+        // Hủy PENDING chưa có payment link sau 1 phút (Payment Service down)
+        LocalDateTime pendingExpiry = LocalDateTime.now().minusMinutes(1);
+        List<Booking> expiredPending = bookingRepository
+            .findByStatusAndPaymentLinkIsNullAndCreatedAtBefore(
+                BookingStatus.PENDING, pendingExpiry);
 
-        List<Booking> expiredBookings = bookingRepository
-            .findByStatusAndCreatedAtBefore(BookingStatus.PENDING, expiryTime);
+        // Hủy PENDING đã có payment link sau 15 phút (user không thanh toán)
+        LocalDateTime awaitingExpiry = LocalDateTime.now().minusMinutes(15);
+        List<Booking> expiredAwaiting = bookingRepository
+            .findByStatusAndPaymentLinkIsNotNullAndCreatedAtBefore(
+                BookingStatus.PENDING, awaitingExpiry);
 
-        log.info("Scheduler chạy - tìm thấy {} booking quá hạn", expiredBookings.size());
-
-        expiredBookings.forEach(booking -> {
-            booking.setStatus(BookingStatus.CANCELLED);
-            bookingRepository.save(booking);
-            log.info("Booking {} đã bị hủy!", booking.getId());
-
-            messagingTemplate.convertAndSend(
-                "/topic/booking-cancelled/" + booking.getId(),
-                "CANCELLED"
-            );
-        });
+        Stream.concat(expiredPending.stream(), expiredAwaiting.stream())
+            .forEach(booking -> {
+                booking.setStatus(BookingStatus.CANCELLED);
+                bookingRepository.save(booking);
+                log.info("Booking {} đã bị hủy do timeout!", booking.getId());
+                messagingTemplate.convertAndSend(
+                    "/topic/booking-cancelled/" + booking.getId(),
+                    "CANCELLED"
+                );
+            });
     }
 }

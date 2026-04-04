@@ -6,13 +6,31 @@ import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.amqp.support.converter.Jackson2JsonMessageConverter;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import com.fasterxml.jackson.databind.DeserializationFeature;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.SerializationFeature;
+import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+//import org.springframework.amqp.support.converter.Jackson2JavaTypeMapperImpl;
 
 @Configuration
 public class RabbitMqConfig {
-    @Bean
-    public Jackson2JsonMessageConverter jackson2JsonMessageConverter() {
-        return new Jackson2JsonMessageConverter();
-    }
+//    @Bean
+//    public Jackson2JsonMessageConverter jackson2JsonMessageConverter() {
+//        return new Jackson2JsonMessageConverter();
+//    }
+@Bean
+public Jackson2JsonMessageConverter jackson2JsonMessageConverter() {
+    ObjectMapper mapper = new ObjectMapper();
+    mapper.registerModule(new JavaTimeModule());
+    mapper.disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
+
+    // Cho phép deserialize không cần type info
+    mapper.configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
+
+    Jackson2JsonMessageConverter converter = new Jackson2JsonMessageConverter(mapper);
+//    converter.setTypePrecedence(Jackson2JavaTypeMapperImpl.TypePrecedence.INFERRED);
+    return converter;
+}
 
     @Bean
     public RabbitTemplate rabbitTemplate(

@@ -16,5 +16,6 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
     Set<Booking> findBySalonId(Long salonId);
 
     List<Booking> findByStatusAndCreatedAtBefore(BookingStatus status, LocalDateTime time);
-
+    List<Booking> findByStatusAndPaymentLinkIsNullAndCreatedAtBefore(BookingStatus status, LocalDateTime time);
+    List<Booking> findByStatusAndPaymentLinkIsNotNullAndCreatedAtBefore(BookingStatus status, LocalDateTime time);
 }
