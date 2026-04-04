@@ -105,10 +105,10 @@
     }
 
     function bindProfile(user) {
-        const fullName = user?.fullName || "SalonHub User";
-        const email = user?.email || "Chưa có email";
-        const role = user?.role || "CUSTOMER";
-        const phone = user?.phone || "Chưa cập nhật";
+        const fullName = SalonHubAuth.repairUtf8Text(user?.fullName) || "SalonHub User";
+        const email = SalonHubAuth.repairUtf8Text(user?.email) || "Chưa có email";
+        const role = user?.role || SalonHubAuth.getUserRole() || "UNKNOWN";
+        const phone = SalonHubAuth.repairUtf8Text(user?.phone) || "Chưa cập nhật";
         const id = user?.id || "---";
 
         document.getElementById("profile-name").innerText = fullName;

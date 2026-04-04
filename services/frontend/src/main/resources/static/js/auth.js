@@ -1,5 +1,39 @@
 window.SalonHubAuth = (() => {
     const API_GATEWAY = "http://localhost:5000";
+    const KNOWN_ROLES = ["ADMIN", "SALON_OWNER", "CUSTOMER"];
+    const BROKEN_TEXT_PATTERN = /(?:Ã.|Ä.|áº|á»|Â|Æ|Ð|â)/;
+
+    function repairUtf8Text(value) {
+        if (typeof value !== "string") {
+            return value ?? "";
+        }
+
+        const trimmed = value.trim();
+        if (!trimmed || !BROKEN_TEXT_PATTERN.test(trimmed)) {
+            return value;
+        }
+
+        try {
+            const bytes = Uint8Array.from(trimmed, (char) => char.charCodeAt(0) & 0xff);
+            const decoded = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+            return decoded || value;
+        } catch (_) {
+            return value;
+        }
+    }
+
+    function cleanUser(user) {
+        if (!user) {
+            return null;
+        }
+
+        return {
+            ...user,
+            email: repairUtf8Text(user.email),
+            fullName: repairUtf8Text(user.fullName),
+            phone: repairUtf8Text(user.phone)
+        };
+    }
 
     function getToken() {
         return localStorage.getItem("token");
@@ -18,15 +52,87 @@ window.SalonHubAuth = (() => {
     }
 
     function getUserEmail() {
-        return localStorage.getItem("userEmail");
+        return repairUtf8Text(localStorage.getItem("userEmail"));
     }
 
     function getFullName() {
-        return localStorage.getItem("fullName");
+        return repairUtf8Text(localStorage.getItem("fullName"));
     }
 
     function getPhone() {
-        return localStorage.getItem("phone");
+        return repairUtf8Text(localStorage.getItem("phone"));
+    }
+
+    function decodeBase64Url(value) {
+        const normalized = value.replace(/-/g, "+").replace(/_/g, "/");
+        const padded = normalized + "=".repeat((4 - normalized.length % 4) % 4);
+        return atob(padded);
+    }
+
+    function decodeJwtPayload(token) {
+        if (!token) {
+            return null;
+        }
+
+        try {
+            const parts = token.split(".");
+            if (parts.length < 2) {
+                return null;
+            }
+
+            return JSON.parse(decodeBase64Url(parts[1]));
+        } catch (_) {
+            return null;
+        }
+    }
+
+    function normalizeRole(role) {
+        if (!role) {
+            return null;
+        }
+
+        const normalized = String(role).replace(/^ROLE_/i, "").toUpperCase();
+        return KNOWN_ROLES.includes(normalized) ? normalized : null;
+    }
+
+    function extractRoleFromClaims(claims) {
+        if (!claims) {
+            return null;
+        }
+
+        const realmRoles = Array.isArray(claims.realm_access?.roles) ? claims.realm_access.roles : [];
+        for (const role of realmRoles) {
+            const normalized = normalizeRole(role);
+            if (normalized) {
+                return normalized;
+            }
+        }
+
+        const resources = claims.resource_access ? Object.values(claims.resource_access) : [];
+        for (const resource of resources) {
+            const roles = Array.isArray(resource?.roles) ? resource.roles : [];
+            for (const role of roles) {
+                const normalized = normalizeRole(role);
+                if (normalized) {
+                    return normalized;
+                }
+            }
+        }
+
+        return null;
+    }
+
+    function extractFallbackUserFromToken(token) {
+        const claims = decodeJwtPayload(token);
+        if (!claims) {
+            return {};
+        }
+
+        return {
+            email: claims.email || claims.preferred_username || null,
+            fullName: claims.name || [claims.given_name, claims.family_name].filter(Boolean).join(" ").trim() || null,
+            role: extractRoleFromClaims(claims)
+        };
     }
 
     function clearSession() {
@@ -40,51 +146,54 @@ window.SalonHubAuth = (() => {
     }
 
     function saveSession({ token, refreshToken, user, role, fallbackUser }) {
+        const normalizedUser = cleanUser(user);
+        const normalizedFallbackUser = cleanUser(fallbackUser);
+
         localStorage.setItem("token", token);
 
         if (refreshToken) {
             localStorage.setItem("refresh_token", refreshToken);
         }
 
-        if (user?.id != null) {
-            localStorage.setItem("userId", user.id);
+        if (normalizedUser?.id != null) {
+            localStorage.setItem("userId", normalizedUser.id);
         }
 
-        if (user?.role) {
-            localStorage.setItem("userRole", user.role);
+        if (normalizedUser?.role) {
+            localStorage.setItem("userRole", normalizedUser.role);
         } else if (role) {
             localStorage.setItem("userRole", role);
-        } else if (fallbackUser?.role) {
-            localStorage.setItem("userRole", fallbackUser.role);
+        } else if (normalizedFallbackUser?.role) {
+            localStorage.setItem("userRole", normalizedFallbackUser.role);
         }
 
-        if (user?.email) {
-            localStorage.setItem("userEmail", user.email);
-        } else if (fallbackUser?.email) {
-            localStorage.setItem("userEmail", fallbackUser.email);
+        if (normalizedUser?.email) {
+            localStorage.setItem("userEmail", normalizedUser.email);
+        } else if (normalizedFallbackUser?.email) {
+            localStorage.setItem("userEmail", normalizedFallbackUser.email);
         }
 
-        if (user?.fullName) {
-            localStorage.setItem("fullName", user.fullName);
-        } else if (fallbackUser?.fullName) {
-            localStorage.setItem("fullName", fallbackUser.fullName);
+        if (normalizedUser?.fullName) {
+            localStorage.setItem("fullName", normalizedUser.fullName);
+        } else if (normalizedFallbackUser?.fullName) {
+            localStorage.setItem("fullName", normalizedFallbackUser.fullName);
         }
 
-        if (user?.phone) {
-            localStorage.setItem("phone", user.phone);
-        } else if (fallbackUser?.phone) {
-            localStorage.setItem("phone", fallbackUser.phone);
+        if (normalizedUser?.phone) {
+            localStorage.setItem("phone", normalizedUser.phone);
+        } else if (normalizedFallbackUser?.phone) {
+            localStorage.setItem("phone", normalizedFallbackUser.phone);
         }
     }
 
     function getCachedUser() {
-        return {
+        return cleanUser({
             id: getUserId(),
             role: getUserRole(),
             email: getUserEmail(),
             fullName: getFullName(),
             phone: getPhone()
-        };
+        });
     }
 
     function getCurrentRelativeUrl() {
@@ -137,7 +246,7 @@ window.SalonHubAuth = (() => {
             throw new Error(message);
         }
 
-        return response.json();
+        return cleanUser(await response.json());
     }
 
     async function syncUserProfile() {
@@ -171,6 +280,7 @@ window.SalonHubAuth = (() => {
 
         const token = payload.data.jwt;
         const refreshToken = payload.data.refresh_token;
+        const tokenFallbackUser = extractFallbackUserFromToken(token);
 
         let profile = null;
         try {
@@ -184,7 +294,11 @@ window.SalonHubAuth = (() => {
             refreshToken,
             user: profile,
             role: payload.data.role,
-            fallbackUser
+            fallbackUser: {
+                ...tokenFallbackUser,
+                ...fallbackUser,
+                role: fallbackUser?.role || payload.data.role || tokenFallbackUser.role
+            }
         });
 
         return {
@@ -256,6 +370,7 @@ window.SalonHubAuth = (() => {
         requireLogin,
         signup,
         saveSession,
-        syncUserProfile
+        syncUserProfile,
+        repairUtf8Text
     };
 })();

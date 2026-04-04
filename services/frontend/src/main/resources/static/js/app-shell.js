@@ -10,12 +10,12 @@ window.SalonHubShell = (() => {
 
     function getDisplayName() {
         const cached = SalonHubAuth.getCachedUser();
-        const fullName = cached.fullName?.trim();
+        const fullName = SalonHubAuth.repairUtf8Text(cached.fullName)?.trim();
         if (fullName) {
             return fullName;
         }
 
-        const email = cached.email?.trim();
+        const email = SalonHubAuth.repairUtf8Text(cached.email)?.trim();
         if (email) {
             return email.split("@")[0];
         }
