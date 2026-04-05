@@ -18,6 +18,23 @@ public class NotificationServiceImpl implements NotificationService {
     private final NotificationRepository notificationRepository;
     private final BookingFeignClient bookingFeignClient;
     private final RealTimeCommunicationService communicationService;
+    
+    
+    // 1. THÊM MỚI: Hàm này để hứng tin từ RabbitMQ khi Payment Service gửi sang
+    @org.springframework.amqp.rabbit.annotation.RabbitListener(queues = "notification-queue")
+    public void consumeNotification(NotificationDto dto) {
+        Notification notification = new Notification();
+        notification.setBookingId(dto.getBookingId());
+        notification.setUserId(dto.getUserId());
+        notification.setSalonId(dto.getSalonId());
+        notification.setDescription(dto.getDescription());
+        notification.setType(dto.getType());
+        notification.setCreatedAt(java.time.LocalDateTime.now());
+        notification.setWasRead(false);
+
+        // Gọi hàm lưu vào DB và gửi WebSocket
+        this.createNotification(notification);
+    }
 
     @Override
     public NotificationDto createNotification(Notification notification) {

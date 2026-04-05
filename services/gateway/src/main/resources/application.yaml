@@ -64,7 +64,7 @@ spring:
         - id: notification-service
           uri: lb://notification-service
           predicates:
-            - Path=/api/notifications/**,/api/notifications/salon-owner/**
+            - Path=/api/notifications/**,/api/notifications/salon-owner/**,/ws/**
 
   security:
     oauth2:
