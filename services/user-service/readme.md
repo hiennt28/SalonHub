@@ -37,7 +37,7 @@ Dịch vụ này chịu trách nhiệm đăng ký người dùng và quản lý 
 | DELETE | `/api/users/{userId}` | Xóa người dùng theo id |
 | GET | `/api/users/profile` | Lấy hồ sơ người dùng hiện tại từ Bearer token |
 
-> Nguồn endpoint: [`src/main/java/com/example/controller/AuthController.java`](./src/main/java/com/example/controller/AuthController.java) và [`src/main/java/com/example/controller/UserController.java`](./src/main/java/com/example/controller/UserController.java)
+
 
 ## Running Locally
 
@@ -112,7 +112,7 @@ user-service/
 | `KEYCLOAK_PASSWORD` | Mật khẩu admin của Keycloak | Khai báo trong `.env` hoặc ghi đè khi chạy |
 | `KEYCLOAK_CLIENT_DB_ID` | Internal client id của Keycloak dùng để gán role | Phụ thuộc cấu hình Keycloak thực tế |
 
-Thông tin kết nối database hiện được khai báo trong [`src/main/resources/application.yaml`](./src/main/resources/application.yaml). Hãy cập nhật tại đó hoặc ghi đè bằng cấu hình Spring khi chạy ở môi trường khác.
+
 
 ## Testing
 
@@ -128,4 +128,4 @@ mvnw.cmd test
 ./mvnw test
 ```
 
-Hiện tại phần test tự động gồm bài kiểm tra khởi tạo Spring application context tại `src/test/java/com/example/UserServiceApplicationTests.java`.
+
