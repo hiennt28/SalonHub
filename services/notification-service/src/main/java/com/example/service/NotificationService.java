@@ -6,7 +6,7 @@ import com.example.payload.dto.NotificationDto;
 import java.util.List;
 
 public interface NotificationService {
-    NotificationDto createNotification(Notification notification);
+//    NotificationDto createNotification(Notification notification);
 
     List<Notification> getAllNotificationsByUserId(Long userId);
 
@@ -17,5 +17,6 @@ public interface NotificationService {
     List<Notification> getAllNotifications();
 
     void deleteNotification(Long notificationId);
+    NotificationDto createNotification(Notification notification); // giữ nguyên cho controller
 
 }

@@ -13,6 +13,7 @@ eureka:
   instance:
     # Ưu tiên dùng IP để các service khác và Eureka dễ nhận diện trong Docker
     prefer-ip-address: true
+    instance-id: ${spring.application.name}:${server.port}
   client:
     register-with-eureka: true
     fetch-registry: true
