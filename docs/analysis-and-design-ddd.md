@@ -213,34 +213,34 @@ Internal processing flow for each service.
 flowchart TD
     A[Receive HTTP Request] --> B{Request Type?}
 
-    B -->|POST /auth/signup| C[Normalize email]
+    B -->|Signup| C[Normalize email]
     C --> D[Create account in Keycloak]
     D --> E[Assign Keycloak client role]
     E --> F[Create local user profile in PostgreSQL]
     F --> G[Request access token and refresh token from Keycloak]
     G --> H[Return AuthResponse]
 
-    B -->|POST /auth/login| I[Normalize email]
+    B -->|Login| I[Normalize email]
     I --> J[Validate credentials via Keycloak token endpoint]
     J --> K[Load local user by email]
     K --> L[Attach local role if found]
     L --> H
 
-    B -->|GET /auth/access-token/refresh-token/{refreshToken}| M[Send refresh_token grant to Keycloak]
+    B -->|Refresh token| M[Send refresh token grant to Keycloak]
     M --> N[Return new access token pair]
 
-    B -->|POST /auth/social/complete| O[Validate Bearer token via Keycloak userinfo]
+    B -->|Complete social profile| O[Validate Bearer token via Keycloak userinfo]
     O --> P[Find local user by email or create synthetic social account]
     P --> Q[Merge fullName phone role]
     Q --> R[Save profile in PostgreSQL]
     R --> S[Assign role to existing Keycloak account]
     S --> T[Return completed user profile]
 
-    B -->|GET /api/users/profile| U[Validate Bearer token via Keycloak userinfo]
+    B -->|Get profile| U[Validate Bearer token via Keycloak userinfo]
     U --> V[Find local user by email]
     V --> W[Return local user profile]
 
-    B -->|POST/GET/PUT/DELETE /api/users| X[Validate input and route to UserService]
+    B -->|User CRUD| X[Validate input and route to UserService]
     X --> Y[Read or write PostgreSQL via UserRepository]
     Y --> Z[Return entity or confirmation message]
 
