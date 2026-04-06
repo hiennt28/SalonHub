@@ -6,7 +6,7 @@ TRUNCATE TABLE salon RESTART IDENTITY CASCADE;
 -- 2. CHÈN DỮ LIỆU VÀO BẢNG SALON
 -- Chèn ID cứng để khớp với các service khác (Category, ServiceOffering)
 INSERT INTO salon (id, name, address, phone_number, email, city, owner_id, open_time, close_time) 
-VALUES (1, '30Shine Hà Đông', '123 Quang Trung, Hà Đông', '0912345678', 'hadong@30shine.com', 'Hanoi', 2, '08:00:00', '21:00:00');
+VALUES (1, '30Shine Hà Đông', '123 Quang Trung, Hà Đông', '0912345678', 'hadong@30shine.com', 'Hanoi', 52, '08:00:00', '21:00:00');
 
 INSERT INTO salon (id, name, address, phone_number, email, city, owner_id, open_time, close_time) 
 VALUES (2, 'Barber Shop Classic', '456 Lê Lợi, Quận 1', '0988888888', 'classic@gmail.com', 'HCM', 3, '09:00:00', '20:30:00');
@@ -21,8 +21,8 @@ VALUES (4, 'Seoul Hair Salon', '12 Cầu Giấy', '0944556677', 'seoul@hair.com'
 -- Lưu ý: Tên bảng này phải khớp với @ElementCollection hoặc @OneToMany trong Entity của bạn
 INSERT INTO salon_images (salon_id, images) VALUES (1, 'https://images.unsplash.com/photo-1585747860715-2ba37e788b70?w=800');
 INSERT INTO salon_images (salon_id, images) VALUES (1, 'https://images.unsplash.com/photo-1503951914875-452162b0f3f1?w=800');
-INSERT INTO salon_images (salon_id, images) VALUES (2, 'https://images.unsplash.com/photo-1621605815841-aa897314074e?w=800');
-INSERT INTO salon_images (salon_id, images) VALUES (3, 'https://images.unsplash.com/photo-1512690103774-8ac97e0abc75?w=800');
+INSERT INTO salon_images (salon_id, images) VALUES (2, 'https://images.unsplash.com/photo-1585747860715-2ba37e788b70?w=800');
+INSERT INTO salon_images (salon_id, images) VALUES (3, 'https://images.unsplash.com/photo-1585747860715-2ba37e788b70?w=800');
 INSERT INTO salon_images (salon_id, images) VALUES (4, 'https://images.unsplash.com/photo-1521590832167-7bcbfaa6381f?w=800');
 
 -- 4. ĐỒNG BỘ LẠI SEQUENCE (QUAN TRỌNG NHẤT)

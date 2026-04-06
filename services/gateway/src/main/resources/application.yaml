@@ -81,6 +81,7 @@ eureka:
   instance:
     # Giúp các service nhận diện nhau qua IP thay vì tên máy (quan trọng khi chạy local)
     prefer-ip-address: true
+    instance-id: ${spring.application.name}:${server.port}
   client:
     fetch-registry: true
     register-with-eureka: true
