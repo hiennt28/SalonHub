@@ -21,5 +21,6 @@ public class NotificationEventProducer {
         notificationDto.setType("BOOKING");
 
         rabbitTemplate.convertAndSend("notification-queue", notificationDto);
+        System.out.println("Đã gửi tin");
     }
 }

@@ -23,6 +23,7 @@ public class NotificationServiceImpl implements NotificationService {
     // 1. THÊM MỚI: Hàm này để hứng tin từ RabbitMQ khi Payment Service gửi sang
     @org.springframework.amqp.rabbit.annotation.RabbitListener(queues = "notification-queue")
     public void consumeNotification(NotificationDto dto) {
+        System.out.println("===> Đã nhận tin nhắn từ RabbitMQ: " + dto);
         Notification notification = new Notification();
         notification.setBookingId(dto.getBookingId());
         notification.setUserId(dto.getUserId());
