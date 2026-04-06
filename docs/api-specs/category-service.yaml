@@ -1,0 +1,297 @@
+# ============================================
+# Category Service - OpenAPI 3.0 Specification
+# Docs: https://swagger.io/specification/
+# ============================================
+openapi: 3.0.3
+info:
+  title: Category Service API
+  description: |
+    API specification for the category-service.
+    This service manages salon-specific categories and exposes
+    endpoints for salon owners and client-facing category queries.
+  version: 1.0.0
+
+servers:
+  - url: http://localhost:5003
+    description: Category service - local development
+  - url: http://localhost:8080
+    description: API Gateway - local development
+
+tags:
+  - name: Categories
+    description: Endpoints for querying categories
+  - name: Salon Owner Categories
+    description: Endpoints for salon owners to manage their categories
+
+paths:
+  /api/categories/salon/{salonId}:
+    get:
+      tags:
+        - Categories
+      summary: Get all categories of a salon
+      operationId: getCategoriesBySalon
+      parameters:
+        - name: salonId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: Categories of the specified salon
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Category'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/categories/{categoryId}:
+    get:
+      tags:
+        - Categories
+      summary: Get category by id
+      operationId: getCategoryById
+      parameters:
+        - name: categoryId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: Category found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Category'
+        '404':
+          description: Inferred business error when the category does not exist
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/categories/salon-owner:
+    post:
+      tags:
+        - Salon Owner Categories
+      summary: Create a category for the current salon owner
+      operationId: createCategory
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: Authorization
+          in: header
+          required: true
+          description: Bearer access token
+          schema:
+            type: string
+            example: Bearer eyJhbGciOi...
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CategoryCreateRequest'
+      responses:
+        '200':
+          description: Category created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Category'
+        '401':
+          description: Invalid or expired token while resolving current salon
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/categories/salon-owner/{categoryId}:
+    delete:
+      tags:
+        - Salon Owner Categories
+      summary: Delete a category owned by the current salon owner
+      operationId: deleteCategory
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: categoryId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+        - name: Authorization
+          in: header
+          required: true
+          description: Bearer access token
+          schema:
+            type: string
+            example: Bearer eyJhbGciOi...
+      responses:
+        '202':
+          description: Category deleted successfully
+          content:
+            text/plain:
+              schema:
+                type: string
+                example: Category Deleted!
+        '401':
+          description: Invalid or expired token while resolving current salon
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Inferred business error when the category does not belong to the current salon
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Inferred business error when the category does not exist
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/categories/salon-owner/salon/{salonId}/category/{categoryId}:
+    get:
+      tags:
+        - Salon Owner Categories
+      summary: Get a category by category id and salon id
+      operationId: getCategoryByIdAndSalon
+      parameters:
+        - name: salonId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+        - name: categoryId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: Matching category
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Category'
+        '404':
+          description: Inferred business error when the category was not found for the salon
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    Category:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+          example: 1
+        name:
+          type: string
+          example: Cat toc va Tao kieu
+        image:
+          type: string
+          format: uri
+          example: https://cdn-icons-png.flaticon.com/512/2821/2821012.png
+        salonId:
+          type: integer
+          format: int64
+          example: 1
+
+    CategoryCreateRequest:
+      type: object
+      required:
+        - name
+      properties:
+        id:
+          type: integer
+          format: int64
+          nullable: true
+          description: Ignored when creating a new category
+        name:
+          type: string
+          example: Goi dau va Massage
+        image:
+          type: string
+          format: uri
+          example: https://cdn-icons-png.flaticon.com/512/2907/2907214.png
+        salonId:
+          type: integer
+          format: int64
+          nullable: true
+          description: Ignored because salonId is resolved from the current salon owner
+
+    ErrorResponse:
+      type: object
+      description: |
+        Representative Spring Boot error payload.
+        category-service currently does not define a custom global exception handler,
+        so actual runtime error fields may vary.
+      properties:
+        timestamp:
+          type: string
+          format: date-time
+          example: 2026-04-07T10:00:00.000+00:00
+        status:
+          type: integer
+          example: 500
+        error:
+          type: string
+          example: Internal Server Error
+        message:
+          type: string
+          example: Category does not exists!
+        path:
+          type: string
+          example: /api/categories/1
