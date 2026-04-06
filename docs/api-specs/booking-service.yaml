@@ -1,0 +1,263 @@
+# ============================================
+# Booking Service — OpenAPI 3.0 Specification
+# Docs: https://swagger.io/specification/
+# ============================================
+openapi: 3.0.3
+info:
+  title: Booking Service API
+  description: |
+    API specification for the Booking Service. 
+    Manages the lifecycle of salon appointments, integrates with Payment, User, and Salon services.
+    Handles booking creation, status updates, scheduling slots, and automated reports.
+  version: 1.0.0
+
+servers:
+  - url: http://localhost:5000
+    description: API Gateway (Recommended entry point)
+  - url: http://localhost:5005
+    description: Direct Booking Service access (Local)
+
+paths:
+  /api/bookings:
+    post:
+      summary: Create a new booking
+      description: Initializes a booking and triggers a payment event via RabbitMQ.
+      tags:
+        - Bookings
+      parameters:
+        - name: salonId
+          in: query
+          required: true
+          schema:
+            type: integer
+            format: int64
+        - name: paymentMethod
+          in: query
+          required: true
+          schema:
+            type: string
+            enum: [CASH, STRIPE, VNPAY] # Thay thế bằng Enum thực tế của bạn
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BookingRequestDto'
+      responses:
+        '202':
+          description: Booking accepted and pending payment
+          content:
+            application/json:
+              example:
+                bookingId: "123"
+                status: "PENDING"
+
+  /api/bookings/customer:
+    get:
+      summary: Get bookings for the authenticated customer
+      tags:
+        - Customer
+      responses:
+        '200':
+          description: A set of customer bookings
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/BookingDto'
+
+  /api/bookings/salon:
+    get:
+      summary: Get bookings for the authenticated salon owner
+      tags:
+        - Salon Owner
+      responses:
+        '200':
+          description: A set of salon bookings
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/BookingDto'
+
+  /api/bookings/{bookingId}:
+    get:
+      summary: Get booking details by ID
+      tags:
+        - Bookings
+      parameters:
+        - name: bookingId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: Booking details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookingDto'
+    delete:
+      summary: Cancel a booking
+      description: Cancels the booking and triggers a refund if it was already confirmed.
+      tags:
+        - Bookings
+      parameters:
+        - name: bookingId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: Booking cancelled successfully
+
+  /api/bookings/{bookingId}/status:
+    patch:
+      summary: Update booking status
+      tags:
+        - Bookings
+      parameters:
+        - name: bookingId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+        - name: status
+          in: query
+          required: true
+          schema:
+            type: string
+            enum: [PENDING, CONFIRMED, CANCELLED, COMPLETED]
+      responses:
+        '200':
+          description: Status updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookingDto'
+
+  /api/bookings/slots/salon/{salonId}/date/{date}:
+    get:
+      summary: Get booked slots for a specific date and salon
+      tags:
+        - Availability
+      parameters:
+        - name: salonId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+        - name: date
+          in: path
+          required: true
+          schema:
+            type: string
+            format: date
+            example: "2024-12-25"
+      responses:
+        '200':
+          description: List of busy time slots
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/BookingSlotDto'
+
+  /api/bookings/report:
+    get:
+      summary: Get financial and booking report for a salon
+      tags:
+        - Salon Owner
+      responses:
+        '200':
+          description: Salon report data
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SalonReportDto'
+
+  /api/bookings/{bookingId}/payment-link:
+    get:
+      summary: Retrieve the payment link for a booking
+      tags:
+        - Bookings
+      parameters:
+        - name: bookingId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: Payment link is ready
+        '202':
+          description: Payment link is still being generated
+
+components:
+  schemas:
+    BookingRequestDto:
+      type: object
+      required:
+        - serviceOfferingIds
+        - startTime
+      properties:
+        serviceOfferingIds:
+          type: array
+          items:
+            type: integer
+            format: int64
+        startTime:
+          type: string
+          format: date-time
+        endTime:
+          type: string
+          format: date-time
+
+    BookingDto:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        status:
+          type: string
+        startTime:
+          type: string
+          format: date-time
+        endTime:
+          type: string
+          format: date-time
+        paymentLink:
+          type: string
+        totalAmount:
+          type: number
+
+    BookingSlotDto:
+      type: object
+      properties:
+        startTime:
+          type: string
+          format: date-time
+        endTime:
+          type: string
+          format: date-time
+
+    SalonReportDto:
+      type: object
+      properties:
+        totalRevenue:
+          type: number
+        totalBookings:
+          type: integer
+        cancelledBookings:
+          type: integer
