@@ -36,10 +36,12 @@ sequenceDiagram
     participant Salon as Salon Service
     participant Booking as Booking Service
     participant Payment as Payment Service
+    participant Stripe as Stripe API
     participant Broker as RabbitMQ
 
     Customer->>Auth: Đăng nhập & Lấy JWT Token
     Auth-->>Customer: Trả về token
+    
     Customer->>Gateway: Tìm kiếm dịch vụ (kèm Token)
     Gateway->>Salon: Truy vấn danh sách Salon/Dịch vụ
     Salon-->>Customer: Hiển thị kết quả
@@ -47,16 +49,20 @@ sequenceDiagram
     Customer->>Booking: Yêu cầu đặt lịch (Service ID, Time Slot)
     Booking->>Booking: Khởi tạo bản ghi (Status: PENDING)
     
-    Booking->>Payment: Khởi tạo giao dịch thanh toán
-    Payment-->>Customer: Chuyển hướng đến Stripe Checkout
+    Booking->>Payment: Yêu cầu tạo phiên thanh toán
+    Payment->>Stripe: Create Checkout Session
+    Stripe-->>Payment: Trả về Checkout URL
+    Payment-->>Customer: Chuyển hướng đến Stripe Checkout UI
     
-    Customer->>Payment: Hoàn tất thanh toán thẻ
-    Payment-->>Booking: Xác nhận thanh toán
+    Customer->>Stripe: Xác nhận thanh toán
+    Stripe-->>Payment: Gửi Webhook (Event: checkout.session.completed)
+    
+    Payment-->>Booking: Xác nhận thanh toán thành công (qua Broker/API)
     
     Booking->>Booking: Cập nhật trạng thái (Status: CONFIRMED)
-    Booking->>Broker: Phát sự kiện "Confirmed"
-    Broker-->>Salon: Thông báo cho chủ Salon
-    Broker-->>Customer: Gửi thông báo xác nhận
+    Booking->>Broker: Phát sự kiện "BookingConfirmed"
+    Broker-->>Salon: Thông báo cho chủ Salon cập nhật lịch
+    Broker-->>Customer: Gửi thông báo xác nhận qua App/Email
 ```
 
 ### 1.2 Existing Automation Systems
@@ -124,7 +130,11 @@ Group related Commands and Events around the business entities (Aggregates) they
 
 | Aggregate | Commands | Domain Events | Owned Data |
 |-----------|----------|---------------|------------|
-|           |          |               |            |
+|User|RegisterUser, AuthenticateUser|UserRegistered, UserAuthenticated|"UserId, KeycloakId, Username, Email, Role"
+|Salon|SearchSalons|ServiceUpdated|"SalonId, OwnerId, Name, Address, Services[]"
+|Booking|SubmitBooking, UpdateBookingStatus, CancelAppointment|BookingInitiated, BookingConfirmed, BookingCancelled|"BookingId, CustomerId, SalonId, TimeSlot, Status"
+|Payment|CreateStripeSession, CompletePayment, RequestRefund|PaymentLinkGenerated, PaymentSucceeded, RefundProcessed|"PaymentId, BookingId, StripeSessionId, Amount, Status"
+|Notification|QueueNotification, BroadcastNotification|NotificationQueued, NotificationPushed|"NotificationId, RecipientId, Content, Timestamp"|
 
 ### 2.4 Bounded Contexts
 
@@ -132,7 +142,11 @@ Draw boundaries around Aggregates that belong to the same business context. Each
 
 | Bounded Context | Aggregates | Responsibility |
 |-----------------|------------|----------------|
-|                 |            |                |
+|Identity & Profile|User|"Quản lý định danh người dùng, phân quyền qua Keycloak và hồ sơ cá nhân."|
+|Salon Management|Salon|"Quản lý thông tin cửa hàng, danh mục dịch vụ và giá cả."|
+|Appointment|Booking|"Quản lý quy trình đặt lịch, kiểm tra lịch trống và trạng thái lịch hẹn."|
+|Transaction|Payment|"Xử lý thanh toán qua Stripe, quản lý giao dịch và hoàn tiền."|
+|Messaging|Notification|"Điều phối thông báo đa kênh (Real-time WebSocket, Email) qua RabbitMQ."|
 
 ### 2.5 Context Map
 
@@ -140,15 +154,31 @@ Show relationships between Bounded Contexts.
 
 ```mermaid
 graph LR
-    BC1[Context A] -- "relationship" --> BC2[Context B]
-    BC1 -- "relationship" --> BC3[Context C]
+    Identity[Identity Context]
+    Salon[Salon Context]
+    Booking[Booking Context]
+    Payment[Payment Context]
+    Notify[Notification Context]
+
+    %% Relationships
+    Identity -- "Open Host Service (OHS)" --> Booking
+    Salon -- "Open Host Service (OHS)" --> Booking
+    Booking -- "Customer/Supplier" --> Payment
+    Payment -- "Published Language (Event)" --> Booking
+    Payment -- "Published Language (Event)" --> Notify
+    Booking -- "Published Language (Event)" --> Notify
 ```
 
 **Relationship types:** Upstream/Downstream, Customer/Supplier, Conformist, Anti-Corruption Layer (ACL), Shared Kernel, Open Host Service (OHS), Published Language.
 
 | Upstream | Downstream | Relationship Type |
 |----------|------------|-------------------|
-|          |            |                   |
+|Upstream|Downstream|Relationship Type|Description|
+|Identity|Booking|OHS / PL|Cung cấp thông tin xác thực (JWT) để thực hiện đặt lịch.|
+|Salon|Booking|OHS / PL|Cung cấp danh mục dịch vụ và thông tin Salon để khởi tạo Booking.|
+|Booking|Payment|Customer / Supplier|Booking phụ thuộc vào kết quả thanh toán để hoàn tất chu trình.|
+|Payment|Booking|Pub/Sub (Async)|Payment gửi sự kiện thành công qua Broker để Booking cập nhật trạng thái.|
+|Payment/Booking|Notification|Pub/Sub (Async)|Các dịch vụ gửi sự kiện để Notification thực hiện đẩy tin realtime.|
 
 ---
 
