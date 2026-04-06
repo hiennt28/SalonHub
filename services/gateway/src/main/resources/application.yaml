@@ -66,6 +66,11 @@ spring:
           predicates:
             - Path=/api/notifications/**,/api/notifications/salon-owner/**,/ws/**
 
+        - id: review-service
+          uri: lb://review-service
+          predicates:
+            - Path=/api/reviews/**
+
   security:
     oauth2:
       resource-server:

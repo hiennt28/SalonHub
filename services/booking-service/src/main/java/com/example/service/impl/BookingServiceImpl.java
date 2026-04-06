@@ -23,6 +23,23 @@ public class BookingServiceImpl implements BookingService {
                                  UserDto userDto,
                                  SalonDto salonDto,
                                  Set<ServiceOfferingDto> serviceOfferingDtoSet) {
+        if (serviceOfferingDtoSet == null
+                || serviceOfferingDtoSet.isEmpty()
+                || booking.getServiceOfferingIds() == null
+                || booking.getServiceOfferingIds().isEmpty()) {
+            throw new RuntimeException("At least one valid service offering is required!");
+        }
+
+        if (serviceOfferingDtoSet.size() != booking.getServiceOfferingIds().size()) {
+            throw new RuntimeException("One or more selected services were not found!");
+        }
+
+        boolean hasForeignService = serviceOfferingDtoSet.stream()
+                .anyMatch(serviceOffering -> !salonDto.getId().equals(serviceOffering.getSalonId()));
+        if (hasForeignService) {
+            throw new RuntimeException("Selected services must belong to the chosen salon!");
+        }
+
         int totalDuration = serviceOfferingDtoSet.stream()
                 .mapToInt(ServiceOfferingDto::getDuration)
                 .sum();
@@ -71,6 +88,10 @@ public class BookingServiceImpl implements BookingService {
         Set<Booking> existingBookings = getBookingsBySalon(salonDto.getId());
 
         for (Booking booking : existingBookings) {
+            if (BookingStatus.CANCELLED.equals(booking.getStatus())) {
+                continue;
+            }
+
             LocalDateTime existingBookingStartTime = booking.getStartTime();
             LocalDateTime existingBookingEndTime = booking.getEndTime();
 
@@ -117,6 +138,7 @@ public class BookingServiceImpl implements BookingService {
             return null;
         }
         return allBookings.stream()
+                .filter(booking -> !BookingStatus.CANCELLED.equals(booking.getStatus()))
                 .filter(booking -> booking.getStartTime().toLocalDate().isEqual(date))
                 .collect(Collectors.toSet());
     }
@@ -125,12 +147,14 @@ public class BookingServiceImpl implements BookingService {
     public SalonReportDto getSalonReport(Long salonId) {
         Set<Booking> bookings = getBookingsBySalon(salonId);
         double totalEarnings = bookings.stream()
+                .filter(booking -> BookingStatus.CONFIRMED.equals(booking.getStatus()))
                 .mapToDouble(Booking::getTotalPrice)
                 .sum();
         Set<Booking> cancelledBookings = bookings.stream()
                 .filter(booking -> booking.getStatus().equals(BookingStatus.CANCELLED))
                 .collect(Collectors.toSet());
         double totalRefund = cancelledBookings.stream()
+                .filter(booking -> booking.getPaymentLink() != null)
                 .mapToDouble(Booking::getTotalPrice)
                 .sum();
         SalonReportDto report = new SalonReportDto();

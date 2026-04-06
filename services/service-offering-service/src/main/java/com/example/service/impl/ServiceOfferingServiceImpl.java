@@ -36,9 +36,14 @@ public class ServiceOfferingServiceImpl implements ServiceOfferingService {
 
     @Override
     public ServiceOffering updateServiceOffering(Long serviceOfferingId,
-                                                 ServiceOffering serviceOffering) {
+                                                 ServiceOffering serviceOffering,
+                                                 Long salonId) {
         ServiceOffering existingServiceOffering = serviceOfferingRepository.findById(serviceOfferingId)
                 .orElseThrow(() -> new RuntimeException("Service offering does not exists!"));
+
+        if (!existingServiceOffering.getSalonId().equals(salonId)) {
+            throw new RuntimeException("You are not allowed to update this service offering!");
+        }
 
         existingServiceOffering.setName(serviceOffering.getName());
         existingServiceOffering.setDescription(serviceOffering.getDescription());

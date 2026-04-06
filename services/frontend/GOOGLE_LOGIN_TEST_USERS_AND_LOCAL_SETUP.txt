@@ -1,0 +1,134 @@
+HUONG DAN THEM TEST USERS VA CHAY DANG NHAP GOOGLE CHO NGUOI KHAC
+=================================================================
+
+PHAN 1. CACH THEM EMAIL VAO TEST USERS TREN GOOGLE CLOUD CONSOLE
+----------------------------------------------------------------
+
+Muc dich:
+- Neu ung dung Google OAuth cua ban dang o che do Testing, chi nhung email nam trong Test Users moi dang nhap duoc bang Google.
+
+Cac buoc thuc hien:
+1. Mo Google Cloud Console.
+2. Chon dung project dang dung cho Google login cua SalonHub.
+3. Vao muc Google Auth Platform.
+4. Mo phan Audience hoac OAuth consent screen.
+5. Kiem tra trang thai ung dung:
+   - Neu dang la Testing thi can them Test Users.
+6. Tim muc Test users.
+7. Bam Add users.
+8. Nhap email Google cua nguoi can test.
+9. Bam Save.
+
+Luu y:
+- Email phai la tai khoan Google hop le.
+- Neu nguoi do chua nam trong Test Users thi thuong se khong dang nhap duoc bang Google.
+- Neu app da o trang thai In production thi khong can them tung email vao Test Users nua.
+
+
+PHAN 2. SAU KHI DA THEM EMAIL TEST, NGUOI KHAC CAN LAM GI DE CHAY DUOC DANG NHAP GOOGLE
+----------------------------------------------------------------------------------------
+
+Dieu kien tong quat:
+- Nguoi do phai co day du code FE va BE.
+- Nguoi do phai dung dung local environment ma project hien tai dang ky vong.
+- Nguoi do van can dung Keycloak local va cac service backend local, khong phai chi mo frontend la du.
+
+CHECKLIST CHI TIET
+------------------
+
+1. Clone project
+- Clone day du frontend va backend.
+
+2. Chay dung cac service local
+- Frontend: localhost:3000
+- Gateway: localhost:5000
+- User-service: localhost:5001
+- Eureka: localhost:8761
+- Keycloak: localhost:8080
+- PostgreSQL: localhost:5432
+- Neu co booking/payment/notification thi chay them service lien quan.
+
+3. Tao va chay database
+- Tao PostgreSQL local.
+- Tao DB dung ten:
+  - UserServiceDB
+- Username/password phai khop voi file application.yaml cua user-service.
+
+4. Cau hinh Keycloak local
+- Phai co Keycloak dang chay o localhost:8080.
+- Realm hien tai project dang dung cho Google login la:
+  - master
+- Client hien tai dang dung la:
+  - salon-booking-client
+
+5. Cau hinh client trong Keycloak
+- Client: salon-booking-client
+- Protocol: OpenID Connect
+- Client authentication: Off
+- Standard Flow: On
+- Valid Redirect URIs:
+  - http://localhost:3000/index.html
+  - hoac http://localhost:3000/*
+- Web Origins:
+  - http://localhost:3000
+
+6. Cau hinh Google Identity Provider trong Keycloak
+- Identity Provider: Google
+- Alias:
+  - google
+- Nhap Google Client ID va Client Secret dung voi app OAuth da duoc tao tren Google Cloud Console.
+- Redirect URI cua provider Google trong Keycloak phai trung voi Redirect URI da khai bao tren Google Cloud Console.
+
+7. Neu nguoi test dung chinh app Google OAuth cua ban
+- Nguoi do khong can tao Google OAuth app rieng.
+- Nhung ho van phai co Keycloak local duoc cau hinh bang chinh Client ID va Client Secret do.
+- Neu ban khong chia se thong tin cau hinh Google provider/realm export thi ho se khong login Google duoc.
+
+8. Cau hinh bien moi truong cho user-service
+- User-service hien dang can cac bien:
+  - KEYCLOAK_BASE_URL
+  - KEYCLOAK_REALM
+  - KEYCLOAK_CLIENT_ID
+  - KEYCLOAK_CLIENT_SECRET
+  - KEYCLOAK_USERNAME
+  - KEYCLOAK_PASSWORD
+  - KEYCLOAK_CLIENT_DB_ID
+- Neu thieu cac bien nay, signup/social profile/role sync se khong chay dung.
+
+9. Chay backend theo thu tu de tranh loi
+- PostgreSQL
+- Keycloak
+- Eureka
+- Gateway
+- User-service
+- Cac service khac
+- Frontend
+
+10. Login Google lan dau
+- Mo http://localhost:3000/login.html
+- Bam Dang nhap bang Google
+- Chon tai khoan Google da duoc them vao Test Users
+- Neu user chua co ho so DB, he thong se yeu cau chon vai tro
+- Chon vai tro
+- Backend se luu user vao DB va sync role vao Keycloak
+- Sau do redirect ve trang chu
+
+11. Neu dang nhap Google van loi
+- Kiem tra email da duoc them vao Test Users chua
+- Kiem tra Keycloak co provider Google alias = google chua
+- Kiem tra redirect URI tren Google Console co dung URI broker cua Keycloak khong
+- Kiem tra client salon-booking-client trong Keycloak co la public client khong
+- Kiem tra cac service co dang dung dung port localhost nhu tren khong
+
+
+TOM TAT RAT NGAN
+----------------
+
+Chi them email vao Test Users la CHUA DU.
+
+Nguoi khac van phai:
+- chay du Keycloak, DB, gateway, user-service, frontend
+- cau hinh Keycloak local dung realm/client/provider Google
+- co dung Google Client ID/Secret cua app OAuth dang dung
+- chay dung cac port localhost ma project dang ky vong
+

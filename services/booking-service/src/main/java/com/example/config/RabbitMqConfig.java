@@ -58,4 +58,9 @@ public class RabbitMqConfig {
     public Queue bookingCancelQueue() {
         return new Queue("booking-cancel-queue");
     }
+
+    @Bean
+    public Queue createNotificationQueue() {
+        return new Queue("notification-queue");
+    }
 }

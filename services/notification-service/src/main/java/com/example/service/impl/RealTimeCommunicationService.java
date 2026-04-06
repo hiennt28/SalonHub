@@ -11,8 +11,13 @@ public class RealTimeCommunicationService {
     private final SimpMessagingTemplate simpTemplate;
 
     public void sendNotification(NotificationDto notificationDto) {
-        simpTemplate.convertAndSend("/notification/user" + notificationDto.getUserId(), notificationDto);
-        simpTemplate.convertAndSend("/notification/salon/" + notificationDto.getSalonId(), notificationDto);
+        if (notificationDto.getUserId() != null) {
+            simpTemplate.convertAndSend("/notification/user/" + notificationDto.getUserId(), notificationDto);
+        }
+
+        if (notificationDto.getSalonId() != null) {
+            simpTemplate.convertAndSend("/notification/salon/" + notificationDto.getSalonId(), notificationDto);
+        }
     }
 
 }
