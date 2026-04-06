@@ -1,0 +1,179 @@
+# ============================================
+# Notification Service — OpenAPI 3.0 Specification
+# Docs: https://swagger.io/specification/
+# ============================================
+openapi: 3.0.3
+info:
+  title: Notification Service API
+  description: |
+    API specification for the Notification Service. 
+    Handles user and salon owner notifications, including real-time updates via WebSockets.
+    This service integrates with Booking Service via OpenFeign.
+  version: 1.0.0
+
+servers:
+  - url: http://localhost:5000
+    description: API Gateway (Recommended entry point)
+  - url: http://localhost:5007
+    description: Direct Notification Service access (Local)
+
+paths:
+  # --- Customer Endpoints ---
+  /api/notifications/user/{userId}:
+    get:
+      summary: Get all notifications for a specific customer
+      tags:
+        - Customer Notifications
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: List of notifications with detailed booking info
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/NotificationDto'
+
+  /api/notifications/{notificationId}/read:
+    put:
+      summary: Mark a notification as read
+      tags:
+        - Customer Notifications
+      parameters:
+        - name: notificationId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: Notification updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationDto'
+
+  /api/notifications/{notificationId}:
+    delete:
+      summary: Delete a notification
+      tags:
+        - Customer Notifications
+      parameters:
+        - name: notificationId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '204':
+          description: Notification deleted successfully
+
+  # --- Salon Owner Endpoints ---
+  /api/notifications/salon-owner/salon/{salonId}:
+    get:
+      summary: Get all notifications for a salon
+      tags:
+        - Salon Owner Notifications
+      parameters:
+        - name: salonId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: List of salon-related notifications
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/NotificationDto'
+
+  # --- Internal/Admin Endpoints ---
+  /api/notifications:
+    get:
+      summary: List all notifications in the system
+      tags:
+        - Admin
+      responses:
+        '200':
+          description: A list of all raw notifications
+    post:
+      summary: Create a notification manually
+      tags:
+        - Admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Notification'
+      responses:
+        '200':
+          description: Notification created
+
+components:
+  schemas:
+    Notification:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        userId:
+          type: integer
+          format: int64
+        salonId:
+          type: integer
+          format: int64
+        bookingId:
+          type: integer
+          format: int64
+        message:
+          type: string
+        isRead:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+
+    NotificationDto:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        message:
+          type: string
+        isRead:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+        booking:
+          $ref: '#/components/schemas/BookingDto'
+
+    BookingDto:
+      type: object
+      description: Information retrieved from Booking Service via Feign Client
+      properties:
+        id:
+          type: integer
+          format: int64
+        status:
+          type: string
+        appointmentTime:
+          type: string
+          format: date-time
+        # Add other relevant booking fields here

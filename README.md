@@ -1,8 +1,5 @@
-# Project Name
-
-> Brief description of the business process being automated and the service-oriented solution.
-
-> **New to this repo?** See [`GETTING_STARTED.md`](GETTING_STARTED.md) for setup instructions and workflow guide.
+# Salon Booking System (Microservices)
+Hệ thống quản lý đặt lịch làm đẹp trực tuyến được xây dựng trên kiến trúc Microservices, giúp tối ưu hóa quy trình đặt chỗ, thanh toán và thông báo thời gian thực.
 
 ---
 
@@ -17,29 +14,56 @@
 ## Business Process
 
 *(Summarize the business process being automated — domain, actors, scope)*
+Quy trình nghiệp vụ (Business Process)
+Hệ thống tự động hóa quy trình đặt lịch tại Salon:
+
+Khách hàng: Tìm kiếm dịch vụ, chọn khung giờ trống, thực hiện đặt lịch và thanh toán trực tuyến qua Stripe. Nhận thông báo xác nhận ngay lập tức.
+
+Chủ Salon: Quản lý danh sách lịch hẹn, theo dõi trạng thái thanh toán và xem báo cáo doanh thu theo thời gian thực.
+
+Phạm vi: Xử lý từ khâu xác thực tài khoản sau đó user chọn dịch vụ, thanh toán (payment gateway) rồi gửi thông báo (notification).
 
 ---
 
 ## Architecture
 
 ```mermaid
-graph LR
-    U[User] --> FE[Frontend :3000]
-    FE --> GW[API Gateway :8080]
-    GW --> SA[Service A :5001]
-    GW --> SB[Service B :5002]
-    SA --> DB1[(Database A)]
-    SB --> DB2[(Database B)]
+graph TD
+    U[Khách hàng / Chủ Salon] --> FE[Frontend :3000]
+    FE --> GW[API Gateway :5000]
+    
+    subgraph "Dịch vụ lõi"
+        GW --> BK[Booking Service :5005]
+        GW --> PM[Payment Service :5006]
+        GW --> NT[Notification Service :5007]
+    end
+
+    subgraph "Cơ sở hạ tầng"
+        BK --> DB1[(PostgreSQL: BookingDB)]
+        PM --> DB2[(PostgreSQL: PaymentDB)]
+        NT --> DB3[(PostgreSQL: NotificationDB)]
+        
+        BK -- "Publish Payment Event" --> RMQ[RabbitMQ]
+        RMQ -- "Consume Event" --> PM
+        RMQ -- "Notification Event" --> NT
+        
+        BK -- "Feign Client" --> USER[User Service]
+        BK -- "Feign Client" --> SLN[Salon Service]
+    end
+
+    Discovery[Eureka Server :8761] -.-> GW & BK & PM & NT
 ```
 
 | Component     | Responsibility | Tech Stack | Port |
 |---------------|----------------|------------|------|
-| **Frontend**  |                |            | 3000 |
-| **Gateway**   |                |            | 8080 |
-| **Service A** |                |            | 5001 |
-| **Service B** |                |            | 5002 |
+|**Frontend**|Giao diện người dùng|HTML/CSS/JS (Spring Web)|3000|
+|**Gateway**|Định tuyến & Bảo mật|Spring Cloud Gateway|5000|
+|**Booking**|Quản lý đặt lịch|"Spring Boot, PostgreSQL"|5005|
+|**Payment**|Thanh toán Stripe & Refund|"Spring Boot, Stripe API"|5006|
+|**Notification**|Thông báo & WebSocket|"Spring Boot, RabbitMQ"|5007|
+|**Discovery**|Đăng ký & Phát hiện dịch vụ|Spring Cloud Eureka|8761|
 
-> Full documentation: [`docs/architecture.md`](docs/architecture.md) · [`docs/analysis-and-design.md`](docs/analysis-and-design.md)
+> Full documentation: [`docs/architecture.md`](docs/architecture.md) · [`docs/analysis-and-design.md`](docs/analysis-and-design-ddd.md)
 
 ---
 
@@ -58,9 +82,9 @@ docker compose up --build
 ### Verify
 
 ```bash
-curl http://localhost:8080/health   # Gateway
-curl http://localhost:5001/health   # Service A
-curl http://localhost:5002/health   # Service B
+curl http://localhost:8761          # Eureka Dashboard (Xem các service đã đăng ký chưa)
+curl http://localhost:5000/health    # API Gateway Health
+curl http://localhost:5005/health    # Booking Service Health
 ```
 
 ---
