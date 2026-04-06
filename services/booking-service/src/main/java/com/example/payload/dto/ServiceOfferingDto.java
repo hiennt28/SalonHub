@@ -14,6 +14,8 @@ public class ServiceOfferingDto {
 
     private Integer duration;
 
+    private Long salonId;
+
     private String image;
 
 }

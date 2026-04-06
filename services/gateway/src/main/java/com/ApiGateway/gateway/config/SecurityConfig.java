@@ -35,6 +35,11 @@ public class SecurityConfig {
                 .pathMatchers(org.springframework.http.HttpMethod.GET, "/api/categories/**").permitAll()
                 .pathMatchers(org.springframework.http.HttpMethod.GET, "/api/service-offering/**").permitAll()
                 .pathMatchers(org.springframework.http.HttpMethod.GET, "/api/reviews/**").permitAll()
+                .pathMatchers(org.springframework.http.HttpMethod.POST, "/api/reviews/**").hasRole("CUSTOMER")
+                .pathMatchers(org.springframework.http.HttpMethod.PUT, "/api/reviews/**").hasRole("CUSTOMER")
+                .pathMatchers(org.springframework.http.HttpMethod.DELETE, "/api/reviews/**").hasRole("CUSTOMER")
+                .pathMatchers(org.springframework.http.HttpMethod.POST, "/api/salons/**").hasRole("SALON_OWNER")
+                .pathMatchers(org.springframework.http.HttpMethod.PATCH, "/api/salons/**").hasRole("SALON_OWNER")
 
                 .pathMatchers("/api/categories/salon-owner/**", "/api/notifications/salon-owner/**", 
                               "/api/service-offering/salon-owner/**", "/api/salons/owner/**").hasRole("SALON_OWNER")

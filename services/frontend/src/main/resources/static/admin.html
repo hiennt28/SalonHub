@@ -120,6 +120,7 @@
 <script>
     const API_GATEWAY = "http://localhost:5000";
     let selectedBookingId = null;
+    let ownerSalonId = null;
 
     async function init() {
         // 1. Kiểm tra quyền Admin/Owner
@@ -131,14 +132,25 @@
         SalonHubShell.renderNavbar();
         
         // 2. Tải dữ liệu song song qua Gateway
-        const salonId = 1; // Giả sử salonId của chủ tiệm là 1
+        ownerSalonId = await fetchOwnerSalonId();
         await Promise.all([
             fetchStats(),
             fetchBookings(),
-            fetchNotifications(salonId)
+            fetchNotifications(ownerSalonId)
         ]);
 
         document.getElementById("page-loader").style.display = "none";
+    }
+
+    async function fetchOwnerSalonId() {
+        const res = await fetch(`${API_GATEWAY}/api/salons/owner`, {
+            headers: { 'Authorization': `Bearer ${SalonHubAuth.getToken()}` }
+        });
+        if (!res.ok) {
+            throw new Error("Không lấy được salon của chủ tiệm.");
+        }
+        const salon = await res.json();
+        return salon.id;
     }
 
     // --- THỐNG KÊ ---
@@ -148,8 +160,8 @@
                 headers: { 'Authorization': `Bearer ${SalonHubAuth.getToken()}` }
             });
             const data = await res.json();
-            document.getElementById("stat-revenue").innerText = (data.totalRevenue || 0).toLocaleString() + "đ";
-            document.getElementById("stat-count").innerText = data.bookingCount || 0;
+            document.getElementById("stat-revenue").innerText = (data.totalEarnings || 0).toLocaleString() + "đ";
+            document.getElementById("stat-count").innerText = data.totalBookings || 0;
         } catch (e) { console.error("Lỗi stats"); }
     }
 
@@ -215,22 +227,71 @@
                 headers: { 'Authorization': `Bearer ${SalonHubAuth.getToken()}` }
             });
             const notis = await res.json();
+            const sortedNotis = [...notis].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
             
-            document.getElementById("noti-badge").innerText = notis.filter(n => !n.wasRead).length;
+            document.getElementById("noti-badge").innerText = sortedNotis.filter(n => !n.wasRead).length;
 
-            container.innerHTML = notis.map(n => `
+            container.innerHTML = sortedNotis.map(n => `
                 <div class="noti-item p-3 shadow-sm ${n.wasRead ? '' : 'unread'}" onclick="markAsRead(${n.id})">
                     <div class="d-flex justify-content-between">
-                        <span class="fw-bold small text-primary">${n.type}</span>
-                        <span class="text-muted" style="font-size: 0.7rem;">${new Date(n.createdAt).toLocaleTimeString()}</span>
+                        <span class="fw-bold small text-primary">${formatNotificationType(n.type)}</span>
+                        <span class="text-muted" style="font-size: 0.7rem;">${formatVietnamTime(n.createdAt)}</span>
                     </div>
                     <div class="small text-dark mt-1">${n.description}</div>
+                    ${renderAppointmentContext(n)}
                 </div>
             `).join('');
         } catch (e) { container.innerHTML = "Lỗi Notification."; }
     }
 
     // --- LOGIC HỦY LỊCH ---
+    function formatNotificationType(type) {
+        if (type === 'BOOKING_CREATED') return 'Lịch hẹn mới';
+        if (type === 'PAYMENT_SUCCESS_CUSTOMER') return 'Thanh toán thành công';
+        if (type === 'PAYMENT_SUCCESS_SALON') return 'Khách đã thanh toán';
+        if (type === 'PAYMENT_SUCCESS') return 'Thanh toán thành công';
+        return 'Thông báo';
+    }
+
+    function formatVietnamTime(dateStr) {
+        if (!dateStr) return '';
+        return new Date(dateStr).toLocaleTimeString('vi-VN', {
+            hour: '2-digit',
+            minute: '2-digit',
+            second: '2-digit',
+            hour12: false,
+            timeZone: 'Asia/Ho_Chi_Minh'
+        });
+    }
+
+    function renderAppointmentContext(noti) {
+        const bookingTime = formatBookingTime(noti?.booking?.startTime);
+        const salonName = noti?.salonName;
+
+        if (!bookingTime && !salonName) {
+            return '';
+        }
+
+        const parts = [];
+        if (bookingTime) parts.push(`Lịch hẹn lúc ${bookingTime}`);
+        if (salonName) parts.push(`tại ${salonName}`);
+
+        return `<div class="small text-muted mt-1">${parts.join(' ')}</div>`;
+    }
+
+    function formatBookingTime(dateStr) {
+        if (!dateStr) return '';
+        return new Date(dateStr).toLocaleString('vi-VN', {
+            hour: '2-digit',
+            minute: '2-digit',
+            hour12: false,
+            day: '2-digit',
+            month: '2-digit',
+            year: 'numeric',
+            timeZone: 'Asia/Ho_Chi_Minh'
+        });
+    }
+
     function openCancelModal(id) {
         selectedBookingId = id;
         document.getElementById("cancel-reason").value = "";

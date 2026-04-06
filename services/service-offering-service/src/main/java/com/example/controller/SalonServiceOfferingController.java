@@ -37,9 +37,15 @@ public class SalonServiceOfferingController {
     @PutMapping("/{id}")
     public ResponseEntity<ServiceOffering> updateServiceOffering(
             @PathVariable("id") Long id,
-            @RequestBody ServiceOffering serviceOffering) {
+            @RequestBody ServiceOffering serviceOffering,
+            @RequestHeader(HttpHeaders.AUTHORIZATION) String jwtToken) {
 
-        ServiceOffering updatedServiceOffering = serviceOfferingService.updateServiceOffering(id, serviceOffering);
+        SalonDto salonDto = salonFeignClient.getSalonByOwnerAccessToken(jwtToken).getBody();
+
+        ServiceOffering updatedServiceOffering = serviceOfferingService.updateServiceOffering(
+                id,
+                serviceOffering,
+                salonDto.getId());
         return new ResponseEntity<>(updatedServiceOffering, HttpStatus.OK);
     }
 }

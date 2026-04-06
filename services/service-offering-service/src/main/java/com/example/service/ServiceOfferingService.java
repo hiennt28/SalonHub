@@ -11,7 +11,9 @@ public interface ServiceOfferingService {
                                   ServiceOffering service,
                                   CategoryDto categoryDto);
 
-    ServiceOffering updateServiceOffering(Long serviceOfferingId, ServiceOffering serviceOffering);
+    ServiceOffering updateServiceOffering(Long serviceOfferingId,
+                                          ServiceOffering serviceOffering,
+                                          Long salonId);
 
     Set<ServiceOffering> getAllServiceOfferingsBySalonId(Long salonId, Long categoryId);
 

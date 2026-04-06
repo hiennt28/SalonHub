@@ -10,6 +10,9 @@ import com.example.payload.dto.UserDto;
 import com.example.payload.response.PaymentLinkResponse;
 import com.example.repository.PaymentOrderRepository;
 import com.example.service.PaymentService;
+import com.example.service.client.UserFeignClient;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import com.stripe.Stripe;
 import com.stripe.exception.SignatureVerificationException;
 import com.stripe.exception.StripeException;
@@ -20,20 +23,27 @@ import com.stripe.net.Webhook;
 import com.stripe.param.RefundCreateParams;
 import com.stripe.param.checkout.SessionCreateParams;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
-import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
 
 @Service
+@Slf4j
 @RequiredArgsConstructor
 public class PaymentServiceImpl implements PaymentService {
+    private static final String BOOKING_ID_METADATA = "bookingId";
+    private static final String PAYMENT_ORDER_ID_METADATA = "paymentOrderId";
+
     private final PaymentOrderRepository paymentOrderRepository;
     private final BookingEventProducer bookingEventProducer;
     private final NotificationEventProducer notificationEventProducer;
+    private final UserFeignClient userFeignClient;
 
     @Value("${stripe.api.key}")
     private String stripeSecretKey;
+
+    @Value("${stripe.webhook.secret}")
+    private String webhookSecret;
 
     @Override
     public PaymentLinkResponse createOrder(UserDto userDto,
@@ -47,25 +57,34 @@ public class PaymentServiceImpl implements PaymentService {
         paymentOrder.setUserId(bookingDto.getCustomerId());
 
         PaymentOrder savedOrder = paymentOrderRepository.save(paymentOrder);
-
         PaymentLinkResponse paymentLinkResponse = new PaymentLinkResponse();
 
         if (paymentMethod.equals(PaymentMethod.STRIPE)) {
             Stripe.apiKey = stripeSecretKey;
 
             SessionCreateParams params = SessionCreateParams.builder()
-                .addPaymentMethodType(SessionCreateParams.PaymentMethodType.CARD)
-                .setMode(SessionCreateParams.Mode.PAYMENT)
-                .setSuccessUrl("http://localhost:3000/index.html")
-                .setCancelUrl("http://localhost:3000/index.html")
-                .addLineItem(SessionCreateParams.LineItem.builder()
-                    .setQuantity(1L)
-                    .setPriceData(SessionCreateParams.LineItem.PriceData.builder()
-                        .setCurrency("usd")
-                        .setUnitAmount((long) Math.ceil(savedOrder.getAmount() * 100))
-                        .setProductData(SessionCreateParams.LineItem.PriceData.ProductData.builder()
-                            .setName("Salon Appointment Booking")
-                            .build()).build()).build()).build();
+                    .addPaymentMethodType(SessionCreateParams.PaymentMethodType.CARD)
+                    .setMode(SessionCreateParams.Mode.PAYMENT)
+                    .setClientReferenceId(String.valueOf(savedOrder.getBookingId()))
+                    .putMetadata(BOOKING_ID_METADATA, String.valueOf(savedOrder.getBookingId()))
+                    .putMetadata(PAYMENT_ORDER_ID_METADATA, String.valueOf(savedOrder.getId()))
+                    .setPaymentIntentData(SessionCreateParams.PaymentIntentData.builder()
+                            .putMetadata(BOOKING_ID_METADATA, String.valueOf(savedOrder.getBookingId()))
+                            .putMetadata(PAYMENT_ORDER_ID_METADATA, String.valueOf(savedOrder.getId()))
+                            .build())
+                    .setSuccessUrl("http://localhost:3000/payment.html?status=success&bookingId=" + bookingDto.getId())
+                    .setCancelUrl("http://localhost:3000/payment.html?status=cancel&bookingId=" + bookingDto.getId())
+                    .addLineItem(SessionCreateParams.LineItem.builder()
+                            .setQuantity(1L)
+                            .setPriceData(SessionCreateParams.LineItem.PriceData.builder()
+                                    .setCurrency("usd")
+                                    .setUnitAmount((long) Math.ceil(savedOrder.getAmount() * 100))
+                                    .setProductData(SessionCreateParams.LineItem.PriceData.ProductData.builder()
+                                            .setName("Salon Appointment Booking")
+                                            .build())
+                                    .build())
+                            .build())
+                    .build();
 
             Session session = Session.create(params);
             paymentLinkResponse.setPaymentLinkUrl(session.getUrl());
@@ -73,6 +92,7 @@ public class PaymentServiceImpl implements PaymentService {
             savedOrder.setPaymentLinkId(session.getId());
             paymentOrderRepository.save(savedOrder);
         }
+
         return paymentLinkResponse;
     }
 
@@ -106,7 +126,10 @@ public class PaymentServiceImpl implements PaymentService {
                                 .setUnitAmount((long) Math.ceil(amount * 100))
                                 .setProductData(SessionCreateParams.LineItem.PriceData.ProductData.builder()
                                         .setName("Salon Appointment Booking")
-                                        .build()).build()).build()).build();
+                                        .build())
+                                .build())
+                        .build())
+                .build();
 
         Session session = Session.create(params);
         return session.getUrl();
@@ -116,82 +139,225 @@ public class PaymentServiceImpl implements PaymentService {
     public boolean proceedPaymentStatus(PaymentOrder paymentOrder,
                                         String paymentId,
                                         String paymentLinkId) {
-        if (paymentOrder.getStatus().equals(PaymentStatus.PENDING)) {
-            bookingEventProducer.sendBookingUpdateEvent(paymentOrder);
-            notificationEventProducer.sendNotificationCreateEvent(
-                    paymentOrder.getBookingId(),
-                    paymentOrder.getUserId(),
-                    paymentOrder.getSalonId()
-            );
-
-            paymentOrder.setStatus(PaymentStatus.SUCCESS);
-            paymentOrderRepository.save(paymentOrder);
+        if (PaymentStatus.PENDING.equals(paymentOrder.getStatus())) {
+            markPaymentSuccessful(paymentOrder);
             return true;
         }
         return false;
     }
 
-    @Value("${stripe.webhook.secret}")
-    private String webhookSecret;
-
     @Override
     public void handleWebhook(String payload, String sigHeader) {
         Event event;
 
-        // 1. Verify chữ ký từ Stripe
         try {
             event = Webhook.constructEvent(payload, sigHeader, webhookSecret);
         } catch (SignatureVerificationException e) {
             throw new RuntimeException("Invalid Stripe webhook signature!");
         }
 
-        //2. Chỉ xử lý khi thanh toán thực sự thành công
-        if ("checkout.session.completed".equals(event.getType())) {
+        String eventType = event.getType();
+        String rawJson = event.getDataObjectDeserializer().getRawJson();
+        JsonObject jsonObject = JsonParser.parseString(rawJson).getAsJsonObject();
 
-            String rawJson = event.getDataObjectDeserializer().getRawJson();
-            JsonObject jsonObject = JsonParser.parseString(rawJson).getAsJsonObject();
-            String sessionId = jsonObject.get("id").getAsString();
+        log.info("Received Stripe webhook event: {}", eventType);
 
-            PaymentOrder paymentOrder = getPaymentOrderByPaymentId(sessionId);
-
-            if (!paymentOrder.getStatus().equals(PaymentStatus.PENDING)) return;
-
-            paymentOrder.setStatus(PaymentStatus.SUCCESS);
-            paymentOrderRepository.save(paymentOrder);
-
-            bookingEventProducer.sendBookingUpdateEvent(paymentOrder);
-            notificationEventProducer.sendNotificationCreateEvent(
-                paymentOrder.getBookingId(),
-                paymentOrder.getUserId(),
-                paymentOrder.getSalonId()
-            );
+        if ("checkout.session.completed".equals(eventType)) {
+            handleCheckoutSessionCompleted(jsonObject);
+            return;
         }
+
+        if ("payment_intent.succeeded".equals(eventType)) {
+            handleMetadataBasedSuccess(jsonObject);
+            return;
+        }
+
+        if ("charge.succeeded".equals(eventType)) {
+            handleMetadataBasedSuccess(jsonObject);
+            return;
+        }
+
+        if ("charge.updated".equals(eventType) && isChargeMarkedPaid(jsonObject)) {
+            handleMetadataBasedSuccess(jsonObject);
+        }
+    }
+
+    private void handleCheckoutSessionCompleted(JsonObject jsonObject) {
+        PaymentOrder paymentOrder = null;
+
+        if (jsonObject.has("id") && !jsonObject.get("id").isJsonNull()) {
+            paymentOrder = paymentOrderRepository.findByPaymentLinkId(jsonObject.get("id").getAsString());
+        }
+
+        if (paymentOrder == null
+                && jsonObject.has("client_reference_id")
+                && !jsonObject.get("client_reference_id").isJsonNull()) {
+            paymentOrder = findByBookingId(jsonObject.get("client_reference_id").getAsString());
+        }
+
+        if (paymentOrder == null) {
+            paymentOrder = findByMetadata(jsonObject);
+        }
+
+        markPaymentSuccessful(paymentOrder);
+    }
+
+    private void handleMetadataBasedSuccess(JsonObject jsonObject) {
+        PaymentOrder paymentOrder = findByMetadata(jsonObject);
+        markPaymentSuccessful(paymentOrder);
+    }
+
+    private PaymentOrder findByMetadata(JsonObject jsonObject) {
+        if (!jsonObject.has("metadata") || jsonObject.get("metadata").isJsonNull()) {
+            return null;
+        }
+
+        JsonObject metadata = jsonObject.getAsJsonObject("metadata");
+
+        if (metadata.has(PAYMENT_ORDER_ID_METADATA) && !metadata.get(PAYMENT_ORDER_ID_METADATA).isJsonNull()) {
+            try {
+                Long paymentOrderId = Long.parseLong(metadata.get(PAYMENT_ORDER_ID_METADATA).getAsString());
+                return paymentOrderRepository.findById(paymentOrderId).orElse(null);
+            } catch (NumberFormatException ignored) {
+                // Fall back to bookingId metadata.
+            }
+        }
+
+        if (metadata.has(BOOKING_ID_METADATA) && !metadata.get(BOOKING_ID_METADATA).isJsonNull()) {
+            return findByBookingId(metadata.get(BOOKING_ID_METADATA).getAsString());
+        }
+
+        return null;
+    }
+
+    private PaymentOrder findByBookingId(String bookingIdRaw) {
+        try {
+            return paymentOrderRepository.findByBookingId(Long.parseLong(bookingIdRaw));
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
+    private boolean isChargeMarkedPaid(JsonObject jsonObject) {
+        boolean paid = jsonObject.has("paid")
+                && !jsonObject.get("paid").isJsonNull()
+                && jsonObject.get("paid").getAsBoolean();
+        boolean succeeded = jsonObject.has("status")
+                && !jsonObject.get("status").isJsonNull()
+                && "succeeded".equalsIgnoreCase(jsonObject.get("status").getAsString());
+        return paid || succeeded;
+    }
+
+    private void markPaymentSuccessful(PaymentOrder paymentOrder) {
+        if (paymentOrder == null) {
+            log.warn("Could not map Stripe webhook to any payment order");
+            return;
+        }
+
+        if (!PaymentStatus.PENDING.equals(paymentOrder.getStatus())) {
+            return;
+        }
+
+        paymentOrder.setStatus(PaymentStatus.SUCCESS);
+        paymentOrderRepository.save(paymentOrder);
+
+        bookingEventProducer.sendBookingUpdateEvent(paymentOrder);
+        UserDto customer = null;
+        try {
+            customer = userFeignClient.getUserById(paymentOrder.getUserId()).getBody();
+        } catch (Exception e) {
+            log.warn("Could not load customer {} while creating payment success notifications",
+                    paymentOrder.getUserId(), e);
+        }
+
+        notificationEventProducer.sendCustomerPaymentSuccessNotification(
+                paymentOrder.getBookingId(),
+                paymentOrder.getUserId()
+        );
+        notificationEventProducer.sendSalonPaymentSuccessNotification(
+                paymentOrder.getBookingId(),
+                paymentOrder.getSalonId(),
+                resolveCustomerName(customer, paymentOrder.getUserId())
+        );
+
+        log.info("Marked payment order {} for booking {} as SUCCESS", paymentOrder.getId(), paymentOrder.getBookingId());
     }
 
     @Override
     public void refundPayment(Long bookingId) throws StripeException {
         Stripe.apiKey = stripeSecretKey;
 
-        // Tìm PaymentOrder theo bookingId
         PaymentOrder paymentOrder = paymentOrderRepository.findByBookingId(bookingId);
 
-        if (paymentOrder == null || !paymentOrder.getStatus().equals(PaymentStatus.SUCCESS)) {
+        if (paymentOrder == null) {
+            throw new RuntimeException("No payment found for bookingId: " + bookingId);
+        }
+
+        if (PaymentStatus.REFUNDED.equals(paymentOrder.getStatus())) {
+            log.info("Payment for booking {} was already refunded", bookingId);
+            return;
+        }
+
+        Session session = getStripeSession(paymentOrder);
+
+        if (PaymentStatus.PENDING.equals(paymentOrder.getStatus()) && isStripeSessionPaid(session)) {
+            paymentOrder.setStatus(PaymentStatus.SUCCESS);
+            paymentOrderRepository.save(paymentOrder);
+            log.info("Reconciled pending payment order {} for booking {} to SUCCESS before refund",
+                    paymentOrder.getId(), bookingId);
+        }
+
+        if (!PaymentStatus.SUCCESS.equals(paymentOrder.getStatus())) {
             throw new RuntimeException("No successful payment found for bookingId: " + bookingId);
         }
 
-        // Lấy paymentIntent từ Stripe session
-        Session session = Session.retrieve(paymentOrder.getPaymentLinkId());
         String paymentIntentId = session.getPaymentIntent();
+        if (paymentIntentId == null || paymentIntentId.isBlank()) {
+            throw new RuntimeException("No Stripe payment intent found for bookingId: " + bookingId);
+        }
 
-        // Tạo refund
         RefundCreateParams params = RefundCreateParams.builder()
-            .setPaymentIntent(paymentIntentId)
-            .build();
+                .setPaymentIntent(paymentIntentId)
+                .build();
 
-        Refund.create(params);
+        try {
+            Refund.create(params);
+        } catch (StripeException e) {
+            if ("charge_already_refunded".equalsIgnoreCase(e.getCode())) {
+                log.info("Stripe charge for booking {} was already refunded. Reconciling local payment state.",
+                        bookingId);
+            } else {
+                throw e;
+            }
+        }
 
-        // Cập nhật status
-        paymentOrder.setStatus(PaymentStatus.FAILED);
+        paymentOrder.setStatus(PaymentStatus.REFUNDED);
         paymentOrderRepository.save(paymentOrder);
+    }
+
+    private Session getStripeSession(PaymentOrder paymentOrder) throws StripeException {
+        if (paymentOrder.getPaymentLinkId() == null || paymentOrder.getPaymentLinkId().isBlank()) {
+            throw new RuntimeException("No Stripe checkout session found for bookingId: " + paymentOrder.getBookingId());
+        }
+
+        return Session.retrieve(paymentOrder.getPaymentLinkId());
+    }
+
+    private boolean isStripeSessionPaid(Session session) {
+        return "paid".equalsIgnoreCase(session.getPaymentStatus())
+                || "complete".equalsIgnoreCase(session.getStatus());
+    }
+
+    private String resolveCustomerName(UserDto customer, Long userId) {
+        if (customer != null) {
+            if (customer.getFullName() != null && !customer.getFullName().isBlank()) {
+                return customer.getFullName();
+            }
+            if (customer.getEmail() != null && !customer.getEmail().isBlank()) {
+                return customer.getEmail();
+            }
+        }
+
+        return "Khách hàng #" + userId;
     }
 }

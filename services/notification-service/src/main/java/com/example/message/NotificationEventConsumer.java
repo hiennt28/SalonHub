@@ -15,6 +15,7 @@ public class NotificationEventConsumer {
     private final NotificationService notificationService;
 
     @RabbitListener(queues = "notification-queue")
+<<<<<<< Updated upstream
     public void consumeNotification(NotificationDto dto) {
         Notification notification = new Notification();
         notification.setBookingId(dto.getBookingId());
@@ -25,6 +26,17 @@ public class NotificationEventConsumer {
         notification.setCreatedAt(LocalDateTime.now());
         notification.setWasRead(false);
 
+=======
+    public void createNotificationEventListener(NotificationDto notificationDto) {
+        Notification notification = new Notification();
+        notification.setType(notificationDto.getType());
+        notification.setDescription(notificationDto.getDescription());
+        notification.setWasRead(notificationDto.getWasRead());
+        notification.setUserId(notificationDto.getUserId());
+        notification.setBookingId(notificationDto.getBookingId());
+        notification.setSalonId(notificationDto.getSalonId());
+        notification.setCreatedAt(notificationDto.getCreatedAt());
+>>>>>>> Stashed changes
         notificationService.createNotification(notification);
     }
 }

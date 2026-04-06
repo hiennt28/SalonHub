@@ -1,11 +1,13 @@
 package com.example.review_service.controller;
 
+import com.example.review_service.payload.dto.BookingDto;
 import com.example.review_service.model.Review;
 import com.example.review_service.payload.dto.SalonDto;
 import com.example.review_service.payload.dto.UserDto;
 import com.example.review_service.payload.request.ReviewRequest;
 import com.example.review_service.payload.response.ApiResponse;
 import com.example.review_service.service.ReviewService;
+import com.example.review_service.service.client.BookingFeignClient;
 import com.example.review_service.service.client.SalonFeignClient;
 import com.example.review_service.service.client.UserFeignClient;
 import lombok.RequiredArgsConstructor;
@@ -23,6 +25,7 @@ public class ReviewController {
     private final ReviewService reviewService;
     private final UserFeignClient userFeignClient;
     private final SalonFeignClient salonFeignClient;
+    private final BookingFeignClient bookingFeignClient;
 
     @PostMapping("/salon/{salonId}")
     public ResponseEntity<Review> createReview(
@@ -32,16 +35,15 @@ public class ReviewController {
             ) {
         UserDto userDto = userFeignClient.getUserProfile(jwtToken).getBody();
         SalonDto salonDto = salonFeignClient.getSalonById(salonId).getBody();
-        Review review = reviewService.createReview(request, userDto, salonDto);
+        java.util.Set<BookingDto> bookings = bookingFeignClient.getBookingsByCustomer(jwtToken).getBody();
+        Review review = reviewService.createReview(request, userDto, salonDto, bookings);
         return new ResponseEntity<>(review, HttpStatus.OK);
     }
 
     @GetMapping("/salon/{salonId}")
     public ResponseEntity<List<Review>> getReviewsBySalonId(
-            @PathVariable Long salonId,
-            @RequestHeader(HttpHeaders.AUTHORIZATION) String jwtToken
+            @PathVariable Long salonId
     ) {
-        UserDto userDto = userFeignClient.getUserProfile(jwtToken).getBody();
         SalonDto salonDto = salonFeignClient.getSalonById(salonId).getBody();
 
         List<Review> reviews = reviewService.getReviewsBySalonId(salonDto.getId());

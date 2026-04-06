@@ -1,0 +1,592 @@
+# ============================================
+# User Service - OpenAPI 3.0 Specification
+# Docs: https://swagger.io/specification/
+# ============================================
+openapi: 3.0.3
+info:
+  title: User Service API
+  description: |
+    API specification for the user-service.
+    This service handles authentication, user profile management,
+    and local user data synchronized with Keycloak.
+  version: 1.0.0
+
+servers:
+  - url: http://localhost:5001
+    description: User service - local development
+  - url: http://localhost:8080
+    description: API Gateway - local development
+
+tags:
+  - name: Authentication
+    description: Endpoints for signup, login, refresh token, and social profile completion
+  - name: Users
+    description: Endpoints for user CRUD and current profile lookup
+
+paths:
+  /auth/signup:
+    post:
+      tags:
+        - Authentication
+      summary: Register a new user
+      operationId: signup
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SignupRequest'
+      responses:
+        '200':
+          description: User registered successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthApiResponse'
+        '400':
+          description: Invalid request data
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExceptionResponse'
+        '409':
+          description: Email already exists in Keycloak
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExceptionResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExceptionResponse'
+
+  /auth/login:
+    post:
+      tags:
+        - Authentication
+      summary: Authenticate a user with email and password
+      operationId: login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Login successful
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthApiResponse'
+        '400':
+          description: Invalid request data
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExceptionResponse'
+        '401':
+          description: Invalid credentials or token exchange failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExceptionResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExceptionResponse'
+
+  /auth/access-token/refresh-token/{refreshToken}:
+    get:
+      tags:
+        - Authentication
+      summary: Refresh access token using a refresh token
+      operationId: refreshAccessToken
+      parameters:
+        - name: refreshToken
+          in: path
+          required: true
+          description: Refresh token issued by Keycloak
+          schema:
+            type: string
+      responses:
+        '200':
+          description: New access token returned successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthApiResponse'
+        '401':
+          description: Invalid or expired refresh token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExceptionResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExceptionResponse'
+
+  /auth/social/complete:
+    post:
+      tags:
+        - Authentication
+      summary: Complete social login profile and assign role
+      operationId: completeSocialProfile
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: Authorization
+          in: header
+          required: true
+          description: Bearer access token
+          schema:
+            type: string
+            example: Bearer eyJhbGciOi...
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SocialProfileCompletionRequest'
+      responses:
+        '200':
+          description: Social profile completed successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserApiResponse'
+        '401':
+          description: Invalid or expired token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExceptionResponse'
+        '404':
+          description: Keycloak user or role not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExceptionResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExceptionResponse'
+
+  /api/users:
+    post:
+      tags:
+        - Users
+      summary: Create a user directly in the local database
+      operationId: createUser
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserCreateRequest'
+      responses:
+        '201':
+          description: User created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '400':
+          description: Invalid request data
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExceptionResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExceptionResponse'
+    get:
+      tags:
+        - Users
+      summary: Get all users
+      operationId: getAllUsers
+      responses:
+        '200':
+          description: List of users
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/User'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExceptionResponse'
+
+  /api/users/{userId}:
+    get:
+      tags:
+        - Users
+      summary: Get a user by id
+      operationId: getUserById
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: User found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '404':
+          description: User not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExceptionResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExceptionResponse'
+    put:
+      tags:
+        - Users
+      summary: Update a user by id
+      operationId: updateUser
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserUpdateRequest'
+      responses:
+        '200':
+          description: User updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '404':
+          description: User not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExceptionResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExceptionResponse'
+    delete:
+      tags:
+        - Users
+      summary: Delete a user by id
+      operationId: deleteUser
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '202':
+          description: User deleted successfully
+          content:
+            text/plain:
+              schema:
+                type: string
+                example: User deleted!
+        '404':
+          description: User not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExceptionResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExceptionResponse'
+
+  /api/users/profile:
+    get:
+      tags:
+        - Users
+      summary: Get current user profile from Bearer token
+      operationId: getUserProfile
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: Authorization
+          in: header
+          required: true
+          description: Bearer access token
+          schema:
+            type: string
+            example: Bearer eyJhbGciOi...
+      responses:
+        '200':
+          description: Current user profile
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '401':
+          description: Invalid or expired token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExceptionResponse'
+        '404':
+          description: Local user not found for the authenticated principal
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExceptionResponse'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExceptionResponse'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    LoginRequest:
+      type: object
+      required:
+        - email
+        - password
+      properties:
+        email:
+          type: string
+          format: email
+          example: user@example.com
+        password:
+          type: string
+          example: secret123
+
+    SignupRequest:
+      type: object
+      required:
+        - firstName
+        - lastName
+        - email
+        - password
+        - role
+      properties:
+        firstName:
+          type: string
+          example: Nguyen
+        lastName:
+          type: string
+          example: An
+        email:
+          type: string
+          format: email
+          example: an.nguyen@example.com
+        password:
+          type: string
+          example: secret123
+        role:
+          $ref: '#/components/schemas/UserRole'
+
+    SocialProfileCompletionRequest:
+      type: object
+      required:
+        - role
+      properties:
+        fullName:
+          type: string
+          example: Nguyen Van An
+        phone:
+          type: string
+          example: 0901234567
+        role:
+          $ref: '#/components/schemas/UserRole'
+
+    UserCreateRequest:
+      type: object
+      required:
+        - email
+        - role
+        - password
+      properties:
+        fullName:
+          type: string
+          example: Nguyen Van An
+        email:
+          type: string
+          format: email
+          example: an.nguyen@example.com
+        phone:
+          type: string
+          example: 0901234567
+        role:
+          $ref: '#/components/schemas/UserRole'
+        password:
+          type: string
+          example: secret123
+
+    UserUpdateRequest:
+      type: object
+      properties:
+        fullName:
+          type: string
+          example: Nguyen Van An Updated
+        email:
+          type: string
+          format: email
+          example: updated@example.com
+        phone:
+          type: string
+          example: 0907654321
+        role:
+          $ref: '#/components/schemas/UserRole'
+        password:
+          type: string
+          nullable: true
+          description: Present in the entity model, but currently not used in update logic
+
+    User:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+          example: 1
+        fullName:
+          type: string
+          example: Nguyen Van An
+        email:
+          type: string
+          format: email
+          example: an.nguyen@example.com
+        phone:
+          type: string
+          example: 0901234567
+        role:
+          $ref: '#/components/schemas/UserRole'
+        createdAt:
+          type: string
+          format: date-time
+          example: 2026-04-06T09:00:00
+        updatedAt:
+          type: string
+          format: date-time
+          example: 2026-04-06T09:30:00
+        password:
+          type: string
+          example: secret123
+
+    UserRole:
+      type: string
+      enum:
+        - CUSTOMER
+        - ADMIN
+        - SALON_OWNER
+      example: CUSTOMER
+
+    AuthResponse:
+      type: object
+      properties:
+        jwt:
+          type: string
+          example: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+        refresh_token:
+          type: string
+          example: eyJhbGciOi...
+        message:
+          type: string
+          example: Login Succeed!
+        title:
+          type: string
+          nullable: true
+          example: null
+        role:
+          $ref: '#/components/schemas/UserRole'
+
+    AuthApiResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        message:
+          type: string
+          example: User logged in
+        timestamp:
+          type: string
+          format: date-time
+          example: 2026-04-06T09:00:00Z
+        data:
+          $ref: '#/components/schemas/AuthResponse'
+
+    UserApiResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        message:
+          type: string
+          example: Social profile completed
+        timestamp:
+          type: string
+          format: date-time
+          example: 2026-04-06T09:00:00Z
+        data:
+          $ref: '#/components/schemas/User'
+
+    ExceptionResponse:
+      type: object
+      properties:
+        status:
+          type: integer
+          example: 404
+        errorCode:
+          type: string
+          example: USER_NOT_FOUND
+        message:
+          type: string
+          example: Khong tim thay user voi id: 1
+        path:
+          type: string
+          example: /api/users/1
+        timestamp:
+          type: string
+          format: date-time
+          example: 2026-04-06T09:00:00Z

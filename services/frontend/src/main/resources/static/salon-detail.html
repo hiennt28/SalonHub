@@ -126,11 +126,6 @@
         let selectedServices = [];
         let offeringsById = {};
 
-        const mockReviews = [
-            { id: 1, text: "Dịch vụ rất chuyên nghiệp, nhân viên tay nghề cao.", rating: 5.0, userId: 10, createdAt: "2026-03-10T08:00:00" },
-            { id: 2, text: "Không gian sạch đẹp nhưng hơi đông khách vào cuối tuần.", rating: 4.0, userId: 12, createdAt: "2026-03-15T14:30:00" }
-        ];
-
         async function initPage() {
             if (!salonId) {
                 window.location.href = "index.html";
@@ -150,7 +145,7 @@
                 const salon = salonRes.ok ? await salonRes.json() : null;
                 const categories = categoryRes.ok ? await categoryRes.json() : [];
                 const offerings = offeringRes.ok ? await offeringRes.json() : [];
-                const reviews = reviewRes.ok ? await reviewRes.json() : mockReviews;
+                const reviews = reviewRes.ok ? await reviewRes.json() : [];
 
                 renderSalon(salon);
                 renderServices(categories, offerings);

@@ -37,7 +37,7 @@ public class SalonServiceImpl implements SalonService {
         Salon existingSalon = salonRepository.findById(salonId).orElseThrow(
                 () -> new SalonNotFoundException("Salon does not exists!")
         );
-        if (salonDto.getOwnerId().equals(existingSalon.getOwnerId())) {
+        if (userDto != null && userDto.getId() != null && userDto.getId().equals(existingSalon.getOwnerId())) {
             existingSalon.setName(salonDto.getName());
             existingSalon.setCity(salonDto.getCity());
             existingSalon.setAddress(salonDto.getAddress());
@@ -46,7 +46,6 @@ public class SalonServiceImpl implements SalonService {
             existingSalon.setOpenTime(salonDto.getOpenTime());
             existingSalon.setCloseTime(salonDto.getCloseTime());
             existingSalon.setPhoneNumber(salonDto.getPhoneNumber());
-            existingSalon.setOwnerId(salonDto.getOwnerId());
             return salonRepository.save(existingSalon);
         }
         throw new UnauthorizedActionException("user is not authorized to make this change!");

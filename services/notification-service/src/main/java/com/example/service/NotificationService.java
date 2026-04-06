@@ -12,6 +12,8 @@ public interface NotificationService {
 
     List<Notification> getAllNotificationsBySalonId(Long salonId);
 
+    Notification getNotificationById(Long notificationId);
+
     Notification markNotificationAsRead(Long notificationId);
 
     List<Notification> getAllNotifications();

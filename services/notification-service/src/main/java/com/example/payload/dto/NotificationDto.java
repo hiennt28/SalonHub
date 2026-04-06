@@ -26,4 +26,6 @@ public class NotificationDto {
     private LocalDateTime createdAt;
 
     private BookingDto booking;
+
+    private String salonName;
 }
