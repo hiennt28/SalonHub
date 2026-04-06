@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SalonHub | Đặt lịch chuyên nghiệp</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+    <style>
+        :root { --primary-color: #1a1a1a; --accent-color: #ff385c; }
+        body { font-family: 'Inter', sans-serif; color: var(--primary-color); background-color: #fff; }
+        .hero { padding: 40px 0; background: #f7f7f7; border-radius: 0 0 40px 40px; margin-bottom: 40px; }
+        .search-bar { background: white; padding: 10px; border-radius: 50px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); max-width: 600px; margin: 0 auto; }
+        .salon-card { border: none; cursor: pointer; transition: 0.3s; margin-bottom: 20px; }
+        .salon-img-wrapper { position: relative; overflow: hidden; border-radius: 12px; aspect-ratio: 1/1; background: #eee; }
+        .salon-img { width: 100%; height: 100%; object-fit: cover; transition: 0.5s; }
+        .salon-card:hover .salon-img { transform: scale(1.05); }
+        .location { color: #717171; font-size: 0.9rem; }
+        .info-row { font-size: 0.85rem; color: #484848; margin-top: 4px; }
+        #loader { display: none; }
+    </style>
+</head>
+<body>
+    <div id="app-navbar"></div>
+
+    <section class="hero text-center">
+        <div class="container">
+            <h1 class="fw-bold mb-3">Tìm salon tại thành phố của bạn</h1>
+            <div class="search-bar d-flex align-items-center px-4">
+                <i class="bi bi-search text-muted me-3"></i>
+                <input type="text" class="form-control border-0 shadow-none" placeholder="Nhập tên thành phố..." id="search-input">
+                <button class="btn btn-danger rounded-pill px-4" onclick="searchSalons()">Tìm</button>
+            </div>
+        </div>
+    </section>
+
+    <main class="container">
+        <div class="row g-4" id="salon-grid"></div>
+        <div id="loader" class="text-center py-5">
+            <div class="spinner-grow text-danger"></div>
+        </div>
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="/js/auth.js"></script>
+    <script src="/js/notify.js"></script>
+    <script src="/js/app-shell.js"></script>
+    <script>
+        const API_GATEWAY = "http://localhost:5000";
+
+        async function loadSalons(city = "") {
+            const grid = document.getElementById("salon-grid");
+            const loader = document.getElementById("loader");
+            grid.innerHTML = "";
+            loader.style.display = "block";
+
+            try {
+                const url = city
+                    ? `${API_GATEWAY}/api/salons/search?city=${encodeURIComponent(city)}`
+                    : `${API_GATEWAY}/api/salons`;
+
+                const res = await fetch(url);
+                if (!res.ok) {
+                    throw new Error("Không tải được danh sách salon.");
+                }
+
+                const salons = await res.json();
+                loader.style.display = "none";
+
+                if (!Array.isArray(salons) || salons.length === 0) {
+                    grid.innerHTML = '<div class="col-12 text-center py-5">Không tìm thấy salon nào.</div>';
+                    return;
+                }
+
+                salons.forEach(salon => {
+                    const salonName = salon.name || "Salon chưa đặt tên";
+                    const firstImage = salon.images?.length > 0
+                        ? salon.images[0]
+                        : "https://images.unsplash.com/photo-1521590832167-7bcbfaa6381f?q=80&w=500";
+                    const workingHours = salon.openTime && salon.closeTime
+                        ? `${salon.openTime.substring(0, 5)} - ${salon.closeTime.substring(0, 5)}`
+                        : "Đang cập nhật";
+
+                    grid.innerHTML += `
+                        <div class="col-lg-3 col-md-4 col-sm-6">
+                            <div class="salon-card" onclick="goToDetails(${salon.id})">
+                                <div class="salon-img-wrapper mb-2">
+                                    <img src="${firstImage}" class="salon-img" alt="${salonName}">
+                                </div>
+                                <div class="fw-bold text-truncate" title="${salonName}">${salonName}</div>
+                                <div class="location text-truncate"><i class="bi bi-geo-alt"></i> ${salon.city || "Việt Nam"}</div>
+                                <div class="info-row"><i class="bi bi-clock"></i> Giờ mở cửa: ${workingHours}</div>
+                                <div class="info-row fw-semibold text-danger"><i class="bi bi-telephone"></i> ${salon.phoneNumber || "N/A"}</div>
+                            </div>
+                        </div>
+                    `;
+                });
+            } catch (error) {
+                loader.style.display = "none";
+                grid.innerHTML = `<div class="col-12 text-center text-danger">${error.message || "Lỗi kết nối đến hệ thống."}</div>`;
+            }
+        }
+
+        function goToDetails(id) {
+            window.location.href = `/salon-detail.html?id=${id}`;
+        }
+
+        function searchSalons() {
+            const city = document.getElementById("search-input").value.trim();
+            loadSalons(city);
+        }
+
+        document.addEventListener("DOMContentLoaded", async () => {
+            try {
+                const callbackResult = await SalonHubAuth.handleKeycloakCallback();
+                if (callbackResult.handled) {
+                    SalonHubShell.renderNavbar();
+
+                    if (callbackResult.requiresRoleSelection) {
+                        SalonHubNotify.show("Vui lòng chọn vai trò để hoàn tất tài khoản Google.");
+                        window.setTimeout(() => {
+                            window.location.replace(callbackResult.redirectUrl || "/select-role.html");
+                        }, 700);
+                        return;
+                    }
+
+                    if (callbackResult.redirectUrl && callbackResult.redirectUrl !== "/index.html") {
+                        SalonHubNotify.show("Đăng nhập Google thành công!");
+                        window.setTimeout(() => {
+                            window.location.replace(callbackResult.redirectUrl);
+                        }, 700);
+                        return;
+                    }
+
+                    SalonHubNotify.show("Đăng nhập Google thành công!");
+                }
+            } catch (error) {
+                SalonHubNotify.show(error.message || "Không hoàn tất được đăng nhập Google.", "error", 3200);
+            }
+
+            SalonHubShell.renderNavbar();
+            await SalonHubShell.syncProfileQuietly();
+            SalonHubShell.renderNavbar();
+            loadSalons();
+        });
+    </script>
+</body>
+</html>

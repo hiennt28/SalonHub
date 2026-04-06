@@ -58,12 +58,16 @@ graph TD
 |---------------|----------------|------------|------|
 |**Frontend**|Giao diện người dùng|HTML/CSS/JS (Spring Web)|3000|
 |**Gateway**|Định tuyến & Bảo mật|Spring Cloud Gateway|5000|
-|**Booking**|Quản lý đặt lịch|"Spring Boot, PostgreSQL"|5005|
-|**Payment**|Thanh toán Stripe & Refund|"Spring Boot, Stripe API"|5006|
-|**Notification**|Thông báo & WebSocket|"Spring Boot, RabbitMQ"|5007|
-|**Discovery**|Đăng ký & Phát hiện dịch vụ|Spring Cloud Eureka|8761|
+|**user-service**|Quản lý user|"Spring Boot, PostgreSQL, Keycloak"|5001|
+|**salon-service**|Quản lý salon|"Spring Boot, PostgreSQL"|5002|
+|**category-service**|Quản lý các danh mục ở salon|"Spring Boot, PostgreSQL"|5003|
+|**service-offering-service**|Quản lý các dịch vụ ở salon|"Spring Boot, PostgreSQL"|5004|
+|**booking-service**|Quản lý đặt lịch|"Spring Boot, PostgreSQL"|5005|
+|**payment-service**|Thanh toán Stripe & Refund|"Spring Boot, Stripe API"|5006|
+|**notification-service**|Thông báo & WebSocket|"Spring Boot, RabbitMQ"|5007|
+|**serverRegistry**|Đăng ký & Phát hiện dịch vụ|Spring Cloud Eureka|8761|
 
-> Full documentation: [`docs/architecture.md`](docs/architecture.md) · [`docs/analysis-and-design.md`](docs/analysis-and-design-ddd.md)
+> Full documentation: [`docs/architecture.md`](docs/architecture.md) · [`docs/analysis-and-design-ddd.md`](docs/analysis-and-design-ddd.md)
 
 ---
 

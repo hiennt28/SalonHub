@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<<<<<<< Updated upstream
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Thông báo | SalonHub</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/sockjs-client/1.6.1/sockjs.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/stomp.js/2.3.3/stomp.min.js"></script>
+
+  <style>
+    :root { --primary-color: #ff385c; }
+    body { background-color: #f7f7f7; font-family: 'Inter', sans-serif; }
+    .noti-container { max-width: 600px; margin: 30px auto; }
+    
+    .noti-card {
+      border: none; border-radius: 16px; transition: 0.2s;
+      border-left: 4px solid transparent; cursor: pointer;
+      margin-bottom: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+      background-color: #ffffff;
+    }
+    
+    /* Trạng thái chưa đọc */
+    .noti-card.unread { 
+      border-left-color: var(--primary-color); 
+      background-color: #fff5f6; 
+    }
+    
+    .noti-card:hover { transform: translateY(-2px); box-shadow: 0 6px 15px rgba(0,0,0,0.08); }
+    
+    .noti-icon {
+      width: 48px; height: 48px; border-radius: 12px;
+      display: flex; align-items: center; justify-content: center; font-size: 22px;
+    }
+
+    /* Màu sắc theo loại thông báo */
+    .bg-success-light { background: #e8f5e9; color: #2e7d32; } /* Thanh toán */
+    .bg-danger-light { background: #ffebee; color: #c62828; }  /* Hủy lịch */
+    .bg-info-light { background: #e3f2fd; color: #1565c0; }    /* Đặt lịch/Khác */
+
+    .description-text {
+      color: #5e5e5e;
+      font-size: 0.875rem;
+      line-height: 1.4;
+      margin-top: 4px;
+      display: block; /* Đảm bảo description nằm ở dòng riêng */
+    }
+
+    .unread-dot { width: 10px; height: 10px; background: var(--primary-color); border-radius: 50%; }
+  </style>
+=======
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Thong bao | SalonHub</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/sockjs-client/1.6.1/sockjs.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/stomp.js/2.3.3/stomp.min.js"></script>
+    <style>
+        :root { --primary-color: #ff385c; }
+        body { background-color: #f7f7f7; font-family: 'Inter', sans-serif; }
+        .noti-container { max-width: 680px; margin: 30px auto; }
+        .noti-card {
+            border: none;
+            border-radius: 16px;
+            transition: 0.2s;
+            border-left: 4px solid transparent;
+            cursor: pointer;
+            margin-bottom: 12px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+            background-color: #ffffff;
+        }
+        .noti-card.unread { border-left-color: var(--primary-color); background-color: #fff5f6; }
+        .noti-card:hover { transform: translateY(-2px); box-shadow: 0 6px 15px rgba(0,0,0,0.08); }
+        .noti-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 22px;
+        }
+        .bg-success-light { background: #e8f5e9; color: #2e7d32; }
+        .bg-info-light { background: #e3f2fd; color: #1565c0; }
+        .unread-dot { width: 10px; height: 10px; background: var(--primary-color); border-radius: 50%; }
+        .empty-icon { font-size: 4rem; color: #dee2e6; }
+    </style>
+>>>>>>> Stashed changes
+</head>
+<body>
+
+<div class="container noti-container">
+<<<<<<< Updated upstream
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <h2 class="fw-bold m-0">Thông báo</h2>
+    <span id="unread-count-badge" class="badge rounded-pill bg-danger" style="display: none;">0 mới</span>
+  </div>
+
+  <div id="notification-list">
+    <!-- Loader -->
+    <div class="text-center py-5" id="noti-loader">
+      <div class="spinner-border text-danger" role="status"></div>
+      <p class="mt-2 text-muted">Đang tải thông báo...</p>
+=======
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 id="page-title" class="fw-bold m-0">Thong bao</h2>
+        <span id="unread-count-badge" class="badge rounded-pill bg-danger">0 moi</span>
+    </div>
+
+    <div id="notification-list">
+        <div class="text-center py-5" id="noti-loader">
+            <div class="spinner-border text-danger" role="status"></div>
+            <p class="mt-2 text-muted">Dang tai thong bao...</p>
+        </div>
+>>>>>>> Stashed changes
+    </div>
+  </div>
+
+<<<<<<< Updated upstream
+  <div id="empty-state" class="d-none text-center py-5">
+    <i class="bi bi-bell-slash text-secondary d-block mb-3" style="font-size: 3rem;"></i>
+    <h5 class="text-secondary">Trống trơn!</h5>
+  </div>
+=======
+    <div id="empty-state" class="d-none text-center py-5">
+        <i class="bi bi-bell-slash empty-icon d-block mb-3"></i>
+        <h5 class="text-secondary">Chua co thong bao nao</h5>
+        <p class="text-muted small">Cac cap nhat ve lich hen va thanh toan se xuat hien tai day.</p>
+    </div>
+>>>>>>> Stashed changes
+</div>
+
+<script src="/js/auth.js"></script>
+<script>
+<<<<<<< Updated upstream
+  const API_GATEWAY = "http://localhost:5000";
+  const userId = localStorage.getItem('userId');
+  const token = localStorage.getItem('token');
+
+  // --- RENDERING LOGIC ---
+  function renderNotification(noti, method = 'prepend') {
+    const list = document.getElementById('notification-list');
+    const isUnread = !noti.wasRead;
+    
+    // 1. Phân loại hiển thị dựa trên field 'type' từ Java Entity
+    let title = "Thông báo mới";
+    let icon = "bi-bell";
+    let bgClass = "bg-info-light";
+
+    if (noti.type === 'PAYMENT_SUCCESS') {
+        title = "Thanh toán thành công";
+        icon = "bi-credit-card-check";
+        bgClass = "bg-success-light";
+    } else if (noti.type === 'BOOKING_CANCEL') {
+        title = "Lịch hẹn đã hủy";
+        icon = "bi-calendar-x";
+        bgClass = "bg-danger-light";
+    }
+
+    // 2. Chèn thuộc tính 'description' vào HTML
+    const html = `
+      <div id="noti-${noti.id}" class="card noti-card p-3 ${isUnread ? 'unread' : ''}" onclick="markAsRead('${noti.id}')">
+        <div class="d-flex align-items-start">
+          <div class="noti-icon ${bgClass} me-3">
+            <i class="bi ${icon}"></i>
+          </div>
+          <div class="flex-grow-1">
+            <div class="d-flex justify-content-between align-items-center mb-1">
+              <h6 class="mb-0 fw-bold">${title}</h6>
+              <small class="text-muted" style="font-size: 0.7rem;">${formatTime(noti.createdAt)}</small>
+=======
+    const API_GATEWAY = "http://localhost:5000";
+    const token = localStorage.getItem("token");
+    const userId = localStorage.getItem("userId");
+    const userRole = localStorage.getItem("userRole");
+    let stompClient = null;
+    let notificationMode = "user";
+    let notificationTargetId = null;
+
+    async function resolveNotificationContext() {
+        if (!token) {
+            window.location.href = "/login.html";
+            return false;
+        }
+
+        if (userRole === "SALON_OWNER") {
+            const res = await fetch(`${API_GATEWAY}/api/salons/owner`, {
+                headers: { Authorization: `Bearer ${token}` }
+            });
+
+            if (!res.ok) {
+                throw new Error("Khong lay duoc salon cua chu tiem.");
+            }
+
+            const salon = await res.json();
+            notificationMode = "salon-owner";
+            notificationTargetId = salon?.id || null;
+            document.getElementById("page-title").innerText = "Thong bao cua salon";
+            return !!notificationTargetId;
+        }
+
+        notificationMode = "user";
+        notificationTargetId = userId;
+        document.getElementById("page-title").innerText = "Thong bao";
+        return !!notificationTargetId;
+    }
+
+    function getNotificationEndpoint() {
+        if (notificationMode === "salon-owner") {
+            return `${API_GATEWAY}/api/notifications/salon-owner/salon/${notificationTargetId}`;
+        }
+
+        return `${API_GATEWAY}/api/notifications/user/${notificationTargetId}`;
+    }
+
+    function getNotificationTopic() {
+        if (notificationMode === "salon-owner") {
+            return `/notification/salon/${notificationTargetId}`;
+        }
+
+        return `/notification/user/${notificationTargetId}`;
+    }
+
+    function connectWebSocket() {
+        if (!notificationTargetId) return;
+
+        const socket = new SockJS(`${API_GATEWAY}/ws`);
+        stompClient = Stomp.over(socket);
+
+        stompClient.connect({ Authorization: `Bearer ${token}` }, function(frame) {
+            console.log("Connected to WebSocket:", frame);
+
+            stompClient.subscribe(getNotificationTopic(), function(message) {
+                const notiData = JSON.parse(message.body);
+                showNewNotification(notiData);
+            });
+        }, function(error) {
+            console.error("WebSocket Error:", error);
+            setTimeout(connectWebSocket, 5000);
+        });
+    }
+
+    async function loadNotifications() {
+        if (!notificationTargetId) {
+            throw new Error("Khong xac dinh duoc doi tuong nhan thong bao.");
+        }
+
+        try {
+            const res = await fetch(getNotificationEndpoint(), {
+                headers: { Authorization: `Bearer ${token}` }
+            });
+
+            if (!res.ok) {
+                throw new Error("Khong the tai thong bao");
+            }
+
+            const notifications = await res.json();
+            document.getElementById("noti-loader").classList.add("d-none");
+
+            if (!notifications || notifications.length === 0) {
+                document.getElementById("empty-state").classList.remove("d-none");
+                return;
+            }
+
+            notifications.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+            notifications.forEach((noti) => renderNotification(noti, "append"));
+            updateUnreadCount();
+        } catch (err) {
+            console.error("Loi:", err);
+            document.getElementById("noti-loader").innerHTML = '<p class="text-danger">Khong the tai du lieu.</p>';
+        }
+    }
+
+    function renderNotification(noti, method = "prepend") {
+        const list = document.getElementById("notification-list");
+        const isUnread = !noti.wasRead;
+        const meta = getNotificationMeta(noti.type);
+
+        const html = `
+            <div id="noti-${noti.id}" class="card noti-card p-3 ${isUnread ? "unread" : ""}" onclick="markAsRead('${noti.id}')">
+                <div class="d-flex align-items-start">
+                    <div class="noti-icon ${meta.toneClass} me-3">
+                        <i class="bi ${meta.icon}"></i>
+                    </div>
+                    <div class="flex-grow-1">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <h6 class="mb-0 fw-bold">${meta.title}</h6>
+                            <small class="text-muted" style="font-size: 0.75rem;">${formatTime(noti.createdAt)}</small>
+                        </div>
+                        <p class="mb-0 text-secondary small" style="line-height: 1.4;">${noti.description || "Noi dung thong bao dang duoc cap nhat..."}</p>
+                        ${renderAppointmentContext(noti)}
+                    </div>
+                    <div class="ms-2 d-flex align-self-center">
+                        ${isUnread ? '<div class="unread-dot"></div>' : ""}
+                    </div>
+                </div>
+>>>>>>> Stashed changes
+            </div>
+            
+            <!-- HIỂN THỊ DESCRIPTION Ở ĐÂY -->
+            <span class="description-text">
+                ${noti.description || "Không có nội dung chi tiết."}
+            </span>
+            
+          </div>
+          <div class="ms-2">
+            ${isUnread ? '<div class="unread-dot"></div>' : ''}
+          </div>
+        </div>
+      </div>
+    `;
+
+<<<<<<< Updated upstream
+    method === 'prepend' ? list.insertAdjacentHTML('afterbegin', html) : list.insertAdjacentHTML('beforeend', html);
+  }
+
+  // --- WEBSOCKET & API ---
+  function connectWebSocket() {
+    if (!userId) return;
+    const socket = new SockJS(`${API_GATEWAY}/ws`);
+    const stompClient = Stomp.over(socket);
+    stompClient.connect({ Authorization: `Bearer ${token}` }, function (frame) {
+      stompClient.subscribe(`/notification/user/${userId}`, function (msg) {
+        const noti = JSON.parse(msg.body);
+        document.getElementById('empty-state').classList.add('d-none');
+        renderNotification(noti, 'prepend');
+        updateUnreadCount();
+      });
+=======
+        if (method === "prepend") {
+            list.insertAdjacentHTML("afterbegin", html);
+        } else {
+            list.insertAdjacentHTML("beforeend", html);
+        }
+    }
+
+    function getNotificationMeta(type) {
+        switch (type) {
+            case "BOOKING_CREATED":
+                return {
+                    title: "Lịch hẹn mới",
+                    icon: "bi-calendar-plus",
+                    toneClass: "bg-info-light"
+                };
+            case "BOOKING_CANCELLED":
+                return {
+                    title: "Lịch hẹn đã bị hủy",
+                    icon: "bi-calendar-x",
+                    toneClass: "bg-info-light"
+                };
+            case "PAYMENT_SUCCESS_CUSTOMER":
+                return {
+                    title: "Thanh toán thành công",
+                    icon: "bi-check-circle",
+                    toneClass: "bg-success-light"
+                };
+            case "PAYMENT_SUCCESS_SALON":
+                return {
+                    title: "Khách đã thanh toán",
+                    icon: "bi-cash-stack",
+                    toneClass: "bg-success-light"
+                };
+            default:
+                return {
+                    title: "Cập nhật lịch hẹn",
+                    icon: "bi-bell",
+                    toneClass: "bg-info-light"
+                };
+        }
+    }
+
+    function showNewNotification(noti) {
+        document.getElementById("empty-state").classList.add("d-none");
+        renderNotification(noti, "prepend");
+        updateUnreadCount();
+
+        if (Notification.permission === "granted") {
+            new Notification("SalonHub", {
+                body: noti.description,
+                icon: "/favicon.ico"
+            });
+        }
+    }
+
+    async function markAsRead(id) {
+        const card = document.getElementById(`noti-${id}`);
+        if (!card || !card.classList.contains("unread")) return;
+
+        try {
+            const res = await fetch(`${API_GATEWAY}/api/notifications/${id}/read`, {
+                method: "PUT",
+                headers: { Authorization: `Bearer ${token}` }
+            });
+
+            if (res.ok) {
+                card.classList.remove("unread");
+                const dot = card.querySelector(".unread-dot");
+                if (dot) dot.remove();
+                updateUnreadCount();
+                if (window.SalonHubShell?.refreshNotificationBadge) {
+                    window.SalonHubShell.refreshNotificationBadge();
+                }
+            }
+        } catch (err) {
+            console.error("Loi cap nhat trang thai:", err);
+        }
+    }
+
+    function updateUnreadCount() {
+        const count = document.querySelectorAll(".noti-card.unread").length;
+        const badge = document.getElementById("unread-count-badge");
+        badge.innerText = `${count} moi`;
+        badge.style.display = count > 0 ? "inline-block" : "none";
+    }
+
+    function formatTime(dateStr) {
+        if (!dateStr) return "";
+        const date = new Date(dateStr);
+        const nowInVietnam = new Date(new Date().toLocaleString("en-US", { timeZone: "Asia/Ho_Chi_Minh" }));
+        const dateInVietnam = new Date(date.toLocaleString("en-US", { timeZone: "Asia/Ho_Chi_Minh" }));
+
+        if (dateInVietnam.toDateString() === nowInVietnam.toDateString()) {
+            return date.toLocaleTimeString("vi-VN", {
+                hour: "2-digit",
+                minute: "2-digit",
+                hour12: false,
+                timeZone: "Asia/Ho_Chi_Minh"
+            });
+        }
+
+        return date.toLocaleDateString("vi-VN", {
+            day: "2-digit",
+            month: "2-digit",
+            year: "numeric",
+            timeZone: "Asia/Ho_Chi_Minh"
+        });
+    }
+
+    function renderAppointmentContext(noti) {
+        const bookingTime = formatBookingTime(noti?.booking?.startTime);
+        const salonName = noti?.salonName;
+
+        if (!bookingTime && !salonName) {
+            return "";
+        }
+
+        const parts = [];
+        if (bookingTime) {
+            parts.push(`Lịch hẹn lúc ${bookingTime}`);
+        }
+        if (salonName) {
+            parts.push(`tại ${salonName}`);
+        }
+
+        return `<div class="mt-2 text-muted small">${parts.join(" ")}</div>`;
+    }
+
+    function formatBookingTime(dateStr) {
+        if (!dateStr) return "";
+        return new Date(dateStr).toLocaleString("vi-VN", {
+            hour: "2-digit",
+            minute: "2-digit",
+            hour12: false,
+            day: "2-digit",
+            month: "2-digit",
+            year: "numeric",
+            timeZone: "Asia/Ho_Chi_Minh"
+        });
+    }
+
+    document.addEventListener("DOMContentLoaded", async () => {
+        try {
+            const ready = await resolveNotificationContext();
+            if (!ready) {
+                window.location.href = "/login.html";
+                return;
+            }
+
+            await loadNotifications();
+            connectWebSocket();
+            if (window.SalonHubShell?.refreshNotificationBadge) {
+                window.SalonHubShell.refreshNotificationBadge();
+            }
+
+            if (Notification.permission !== "granted") {
+                Notification.requestPermission();
+            }
+        } catch (error) {
+            console.error("Loi khoi tao thong bao:", error);
+            document.getElementById("noti-loader").innerHTML = '<p class="text-danger">Khong the tai du lieu.</p>';
+        }
+>>>>>>> Stashed changes
+    });
+  }
+
+  async function loadNotifications() {
+    try {
+      const res = await fetch(`${API_GATEWAY}/api/notifications/user/${userId}`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      const data = await res.json();
+      document.getElementById('noti-loader').classList.add('d-none');
+      if (data.length === 0) document.getElementById('empty-state').classList.remove('d-none');
+      data.sort((a,b) => new Date(b.createdAt) - new Date(a.createdAt)).forEach(n => renderNotification(n, 'append'));
+      updateUnreadCount();
+    } catch (e) { console.error(e); }
+  }
+
+  async function markAsRead(id) {
+    const card = document.getElementById(`noti-${id}`);
+    if (!card.classList.contains('unread')) return;
+    const res = await fetch(`${API_GATEWAY}/api/notifications/${id}/read`, {
+      method: 'PUT',
+      headers: { 'Authorization': `Bearer ${token}` }
+    });
+    if (res.ok) {
+      card.classList.remove('unread');
+      card.querySelector('.unread-dot')?.remove();
+      updateUnreadCount();
+    }
+  }
+
+  function updateUnreadCount() {
+    const count = document.querySelectorAll('.noti-card.unread').length;
+    const badge = document.getElementById('unread-count-badge');
+    badge.innerText = `${count} mới`;
+    badge.style.display = count > 0 ? 'inline-block' : 'none';
+  }
+
+  function formatTime(s) {
+    const d = new Date(s);
+    return isNaN(d) ? "" : d.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    loadNotifications();
+    connectWebSocket();
+  });
+</script>
+</body>
+</html>

@@ -1,86 +1,173 @@
-# Docker Compose — Multi-container orchestration
-# Run: docker compose up --build
-# Docs: https://docs.docker.com/compose/
+# ========================================================
+# Salon Booking System — Full Stack Orchestration
+# Infrastructure: Eureka, PostgreSQL, RabbitMQ, Keycloak
+# ========================================================
 
 services:
-  # ─── Frontend ────────────────────────────────────
-  frontend:
-    build: ./frontend
+  # ─── SERVICE REGISTRY (EUREKA) ────────────────────────
+  server-registry:
+    build: ./server-registry
     ports:
-      - "${FRONTEND_PORT:-3000}:3000"
-    depends_on:
-      - gateway
+      - "8761:8761"
     networks:
-      - app-network
+      - salon-network
 
-  # ─── API Gateway ─────────────────────────────────
+  # ─── INFRASTRUCTURE ───────────────────────────────────
+  postgres-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: 123456
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - salon-network
+
+  rabbitmq:
+    image: rabbitmq:3-management-alpine
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    networks:
+      - salon-network
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:24.0
+    command: start-dev
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+    ports:
+      - "8080:8080"
+    networks:
+      - salon-network
+
+  # ─── API GATEWAY ──────────────────────────────────────
   gateway:
     build: ./gateway
     ports:
-      - "${GATEWAY_PORT:-8080}:8000"
+      - "5000:5000"
     depends_on:
-      - service-a
-      - service-b
+      - server-registry
+    environment:
+      - EUREKA_SERVER=server-registry
     networks:
-      - app-network
+      - salon-network
 
-  # ─── Service A ───────────────────────────────────
-  service-a:
-    build: ./services/service-a
+  # ─── CORE MICROSERVICES ───────────────────────────────
+  user-service:
+    build: ./user-service
     ports:
-      - "${SERVICE_A_PORT:-5001}:5000"
-    env_file:
-      - .env
+      - "5001:5001"
+    depends_on:
+      - server-registry
+      - postgres-db
+      - keycloak
+    environment:
+      - DB_HOST=postgres-db
+      - EUREKA_SERVER=server-registry
     networks:
-      - app-network
-    # healthcheck:
-    #   test: ["CMD", "curl", "-f", "http://localhost:5000/health"]
-    #   interval: 30s
-    #   timeout: 10s
-    #   retries: 3
+      - salon-network
 
-  # ─── Service B ───────────────────────────────────
-  service-b:
-    build: ./services/service-b
+  salon-service:
+    build: ./salon-service
     ports:
-      - "${SERVICE_B_PORT:-5002}:5000"
-    env_file:
-      - .env
+      - "5002:5002"
+    depends_on:
+      - server-registry
+      - postgres-db
+    environment:
+      - DB_HOST=postgres-db
+      - EUREKA_SERVER=server-registry
     networks:
-      - app-network
+      - salon-network
 
-  # ─── Shared Infrastructure (uncomment as needed) ─
-  # db:
-  #   image: postgres:16-alpine    # or mysql:8, mongo:7, etc.
-  #   ports:
-  #     - "${DB_PORT:-5432}:5432"
-  #   environment:
-  #     POSTGRES_DB: ${DB_NAME:-mydb}
-  #     POSTGRES_USER: ${DB_USER:-admin}
-  #     POSTGRES_PASSWORD: ${DB_PASSWORD:-changeme}
-  #   volumes:
-  #     - db-data:/var/lib/postgresql/data
-  #   networks:
-  #     - app-network
+  category-service:
+    build: ./category-service
+    ports:
+      - "5003:5003"
+    depends_on:
+      - server-registry
+      - postgres-db
+    environment:
+      - DB_HOST=postgres-db
+      - EUREKA_SERVER=server-registry
+    networks:
+      - salon-network
 
-  # redis:
-  #   image: redis:7-alpine
-  #   ports:
-  #     - "6379:6379"
-  #   networks:
-  #     - app-network
+  service-offering-service:
+    build: ./service-offering-service
+    ports:
+      - "5004:5004"
+    depends_on:
+      - server-registry
+      - postgres-db
+    environment:
+      - DB_HOST=postgres-db
+      - EUREKA_SERVER=server-registry
+    networks:
+      - salon-network
 
-  # rabbitmq:
-  #   image: rabbitmq:3-management-alpine
-  #   ports:
-  #     - "5672:5672"
-  #     - "15672:15672"
-  #   networks:
-  #     - app-network
+  booking-service:
+    build: ./booking-service
+    ports:
+      - "5005:5005"
+    depends_on:
+      - server-registry
+      - postgres-db
+      - rabbitmq
+    environment:
+      - DB_HOST=postgres-db
+      - EUREKA_SERVER=server-registry
+      - RABBIT_HOST=rabbitmq
+    networks:
+      - salon-network
+
+  payment-service:
+    build: ./payment-service
+    ports:
+      - "5006:5006"
+    depends_on:
+      - server-registry
+      - postgres-db
+      - rabbitmq
+    environment:
+      - DB_HOST=postgres-db
+      - EUREKA_SERVER=server-registry
+      - RABBIT_HOST=rabbitmq
+    networks:
+      - salon-network
+
+  notification-service:
+    build: ./notification-service
+    ports:
+      - "5007:5007"
+    depends_on:
+      - server-registry
+      - postgres-db
+      - rabbitmq
+    environment:
+      - DB_HOST=postgres-db
+      - EUREKA_SERVER=server-registry
+      - RABBIT_HOST=rabbitmq
+    networks:
+      - salon-network
+
+  # ─── FRONTEND ─────────────────────────────────────────
+  frontend:
+    build: ./frontend
+    ports:
+      - "3000:3000"
+    depends_on:
+      - gateway
+    networks:
+      - salon-network
 
 networks:
-  app-network:
+  salon-network:
     driver: bridge
 
-# volumes:
-#   db-data:
+volumes:
+  postgres_data:

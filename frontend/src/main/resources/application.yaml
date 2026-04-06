@@ -1,0 +1,27 @@
+server:
+  port: 3000
+
+spring:
+  application:
+    name: frontend
+  # Cấu hình để Spring phục vụ các file tĩnh trong thư mục /static
+  web:
+    resources:
+      static-locations: classpath:/static/
+
+eureka:
+  instance:
+    # Ưu tiên dùng IP để các service khác và Eureka dễ nhận diện trong Docker
+    prefer-ip-address: true
+    instance-id: ${spring.application.name}:${server.port}
+  client:
+    register-with-eureka: true
+    fetch-registry: true
+    service-url:
+      # Nếu chạy máy cá nhân thì dùng localhost, khi lên Docker sẽ dùng tên service Eureka
+      defaultZone: http://${EUREKA_SERVER_HOST:localhost}:8761/eureka/
+
+# Cấu hình log để bạn dễ theo dõi khi gọi API bị lỗi
+logging:
+  level:
+    org.springframework.web: INFO
