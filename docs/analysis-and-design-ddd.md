@@ -233,45 +233,45 @@ Full OpenAPI specs:
 
 ### 3.2 Service Logic Design
 
-Internal processing flow for each service.
+Luồng xử lý nội bộ của từng service.
 
 **User service:**
 
 ```mermaid
 flowchart TD
-    Start[Receive request] --> Route{API group}
+    Start[Nhận yêu cầu] --> Route{Nhóm API}
 
-    Route -->|Auth signup| SU1[Normalize email]
-    SU1 --> SU2[Create user in Keycloak]
-    SU2 --> SU3[Assign Keycloak role]
-    SU3 --> SU4[Save local user profile]
-    SU4 --> SU5[Request access token and refresh token]
-    SU5 --> SU6[Return AuthApiResponse]
+    Route -->|Đăng ký| SU1[Chuẩn hóa email]
+    SU1 --> SU2[Tạo user trong Keycloak]
+    SU2 --> SU3[Gán role trong Keycloak]
+    SU3 --> SU4[Lưu hồ sơ user local]
+    SU4 --> SU5[Lấy access token và refresh token]
+    SU5 --> SU6[Trả về AuthApiResponse]
 
-    Route -->|Auth login| LI1[Normalize email]
-    LI1 --> LI2[Validate credentials with Keycloak]
-    LI2 --> LI3[Load local user by email]
-    LI3 --> LI4[Attach local role]
-    LI4 --> LI5[Return AuthApiResponse]
+    Route -->|Đăng nhập| LI1[Chuẩn hóa email]
+    LI1 --> LI2[Xác thực thông tin qua Keycloak]
+    LI2 --> LI3[Tìm user local theo email]
+    LI3 --> LI4[Gắn role local]
+    LI4 --> LI5[Trả về AuthApiResponse]
 
-    Route -->|Refresh token| RF1[Send refresh token grant to Keycloak]
-    RF1 --> RF2[Return AuthApiResponse]
+    Route -->|Làm mới token| RF1[Gửi refresh token tới Keycloak]
+    RF1 --> RF2[Trả về AuthApiResponse]
 
-    Route -->|Social complete| SC1[Validate JWT with Keycloak userinfo]
-    SC1 --> SC2[Find or create local social user]
-    SC2 --> SC3[Merge fullName phone role]
-    SC3 --> SC4[Save profile in PostgreSQL]
-    SC4 --> SC5[Assign role to existing Keycloak user]
-    SC5 --> SC6[Return UserApiResponse]
+    Route -->|Hoàn thiện hồ sơ social| SC1[Xác thực JWT qua userinfo]
+    SC1 --> SC2[Tìm hoặc tạo social user local]
+    SC2 --> SC3[Cập nhật fullName phone role]
+    SC3 --> SC4[Lưu hồ sơ vào PostgreSQL]
+    SC4 --> SC5[Gán role cho user Keycloak]
+    SC5 --> SC6[Trả về UserApiResponse]
 
-    Route -->|Profile API| PR1[Validate JWT with Keycloak userinfo]
-    PR1 --> PR2[Resolve email from token]
-    PR2 --> PR3[Load local user profile]
-    PR3 --> PR4[Return User entity]
+    Route -->|Profile API| PR1[Xác thực JWT qua userinfo]
+    PR1 --> PR2[Lấy email từ token]
+    PR2 --> PR3[Tìm hồ sơ user local]
+    PR3 --> PR4[Trả về User entity]
 
     Route -->|User CRUD API| CRUD1[Validate request body]
-    CRUD1 --> CRUD2[Read or write UserRepository]
-    CRUD2 --> CRUD3[Return entity or confirmation]
+    CRUD1 --> CRUD2[Đọc ghi UserRepository]
+    CRUD2 --> CRUD3[Trả về entity hoặc thông báo]
 
     SU2 -. error .-> EH[GlobalExceptionHandler]
     LI2 -. error .-> EH

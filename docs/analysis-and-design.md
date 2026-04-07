@@ -53,11 +53,21 @@ Identify candidate services based on:
 
 | Service     | Responsibility              | Type          |
 |-------------|-----------------------------|---------------|
+| User Service| User management & authentication | Entity / Task |
 | Service A   | *(e.g., User management)*   | Entity / Task |
 | Service B   | *(e.g., Order processing)*  | Entity / Task |
 | Gateway     | API routing & aggregation   | Utility       |
 
 ### 3.2 Service Capabilities (Interface Design)
+
+**User service:**
+| Capability              | Method | Endpoint                                   | Input                           | Output                  |
+|-------------------------|--------|--------------------------------------------|---------------------------------|-------------------------|
+| Register user           | POST   | `/auth/signup`                             | `SignupDto`                     | `AuthApiResponse`       |
+| Authenticate user       | POST   | `/auth/login`                              | `LoginDto`                      | `AuthApiResponse`       |
+| Refresh access token    | GET    | `/auth/access-token/refresh-token/{token}` | `refreshToken` path param       | `AuthApiResponse`       |
+| Get current user profile| GET    | `/api/users/profile`                       | `Authorization` header          | `User`                  |
+| Manage users            | CRUD   | `/api/users`, `/api/users/{userId}`        | body / path param / JWT if needed | `User` / confirmation |
 
 **Service A:**
 | Capability          | Method | Endpoint        | Input              | Output            |
