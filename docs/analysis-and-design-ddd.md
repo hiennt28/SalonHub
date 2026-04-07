@@ -235,56 +235,52 @@ Full OpenAPI specs:
 
 Internal processing flow for each service.
 
-**User Service (`user-service`):**
+**User Service:**
 
 ```mermaid
 flowchart TD
-    A[Receive HTTP Request] --> B{Request Type?}
+    A[Receive request] --> B{Command type}
 
-    B -->|Signup| C[Normalize email]
+    B -->|RegisterUser| C[Normalize email and validate payload]
     C --> D[Create account in Keycloak]
-    D --> E[Assign Keycloak client role]
-    E --> F[Create local user profile in PostgreSQL]
-    F --> G[Request access token and refresh token from Keycloak]
-    G --> H[Return AuthResponse]
+    D --> E[Assign role in Keycloak]
+    E --> F[Persist local user profile in PostgreSQL]
+    F --> G[Request JWT and refresh token]
+    G --> H[Business outcome UserRegistered]
+    H --> I[Return authentication response]
 
-    B -->|Login| I[Normalize email]
-    I --> J[Validate credentials via Keycloak token endpoint]
-    J --> K[Load local user by email]
-    K --> L[Attach local role if found]
-    L --> H
+    B -->|AuthenticateUser| J[Normalize email and credentials]
+    J --> K[Request token from Keycloak]
+    K --> L[Load local user by email]
+    L --> M[Attach local role]
+    M --> N[Business outcome UserAuthenticated]
+    N --> O[Return authentication response]
 
-    B -->|Refresh token| M[Send refresh token grant to Keycloak]
-    M --> N[Return new access token pair]
+    B -->|RefreshToken| P[Call Keycloak token endpoint]
+    P --> Q[Return refreshed token pair]
 
-    B -->|Complete social profile| O[Validate Bearer token via Keycloak userinfo]
-    O --> P[Find local user by email or create synthetic social account]
-    P --> Q[Merge fullName phone role]
-    Q --> R[Save profile in PostgreSQL]
-    R --> S[Assign role to existing Keycloak account]
-    S --> T[Return completed user profile]
+    B -->|CompleteProfile| R[Validate JWT via Keycloak userinfo]
+    R --> S[Find or create local social account]
+    S --> T[Merge fullName phone and role]
+    T --> U[Save local profile and assign Keycloak role]
+    U --> V[Return completed profile]
 
-    B -->|Get profile| U[Validate Bearer token via Keycloak userinfo]
-    U --> V[Find local user by email]
-    V --> W[Return local user profile]
+    B -->|QueryOrManageUser| W{JWT based profile?}
+    W -->|Yes| X[Validate JWT and resolve email]
+    X --> Y[Load local profile by email]
+    Y --> Z[Return user profile]
+    W -->|No| AA[Execute CRUD through UserRepository]
+    AA --> AB[Read or write PostgreSQL]
+    AB --> AC[Return entity or confirmation]
 
-    B -->|User CRUD| X[Validate input and route to UserService]
-    X --> Y[Read or write PostgreSQL via UserRepository]
-    Y --> Z[Return entity or confirmation message]
-
-    D -. failure .-> EH[GlobalExceptionHandler maps validation, Keycloak, and not-found errors]
-    J -. failure .-> EH
-    M -. failure .-> EH
-    O -. failure .-> EH
-    V -. failure .-> EH
-    Y -. failure .-> EH
+    D -. error .-> EH[GlobalExceptionHandler]
+    K -. error .-> EH
+    P -. error .-> EH
+    R -. error .-> EH
+    Y -. error .-> EH
+    AB -. error .-> EH
 ```
 
-- `user-service` chia logic thành hai phần chính: xác thực với Keycloak và quản lý hồ sơ người dùng cục bộ trong PostgreSQL.
-- Các API `signup`, `login`, `refresh token` và `social profile completion` đều phụ thuộc vào Keycloak để xác thực hoặc gán role.
-- Dữ liệu local được dùng để lưu `fullName`, `phone`, `role` và làm nguồn hồ sơ nội bộ cho các service khác qua `/api/users/**`.
-- Với các API dùng JWT như `/auth/social/complete` và `/api/users/profile`, service trước hết gọi `userinfo` của Keycloak để suy ra email người dùng rồi mới truy vấn dữ liệu local.
-- `GlobalExceptionHandler` chuẩn hóa lỗi validation, lỗi Keycloak, lỗi không tìm thấy user và các lỗi hệ thống khác thành JSON response thống nhất.
 
 **Notification service:**
 
