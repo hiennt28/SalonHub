@@ -235,50 +235,50 @@ Full OpenAPI specs:
 
 Internal processing flow for each service.
 
-**User Service:**
+**User service:**
 
 ```mermaid
 flowchart TD
-    A[Receive request] --> B{Command type}
+    Start[Receive request] --> Route{API group}
 
-    B -->|RegisterUser| C[Normalize email and validate payload]
-    C --> D[Create account in Keycloak]
-    D --> E[Assign role in Keycloak]
-    E --> F[Persist local user profile in PostgreSQL]
-    F --> G[Request JWT and refresh token]
-    G --> H[Business outcome UserRegistered]
-    H --> I[Return authentication response]
+    Route -->|Auth signup| SU1[Normalize email]
+    SU1 --> SU2[Create user in Keycloak]
+    SU2 --> SU3[Assign Keycloak role]
+    SU3 --> SU4[Save local user profile]
+    SU4 --> SU5[Request access token and refresh token]
+    SU5 --> SU6[Return AuthApiResponse]
 
-    B -->|AuthenticateUser| J[Normalize email and credentials]
-    J --> K[Request token from Keycloak]
-    K --> L[Load local user by email]
-    L --> M[Attach local role]
-    M --> N[Business outcome UserAuthenticated]
-    N --> O[Return authentication response]
+    Route -->|Auth login| LI1[Normalize email]
+    LI1 --> LI2[Validate credentials with Keycloak]
+    LI2 --> LI3[Load local user by email]
+    LI3 --> LI4[Attach local role]
+    LI4 --> LI5[Return AuthApiResponse]
 
-    B -->|RefreshToken| P[Call Keycloak token endpoint]
-    P --> Q[Return refreshed token pair]
+    Route -->|Refresh token| RF1[Send refresh token grant to Keycloak]
+    RF1 --> RF2[Return AuthApiResponse]
 
-    B -->|CompleteProfile| R[Validate JWT via Keycloak userinfo]
-    R --> S[Find or create local social account]
-    S --> T[Merge fullName phone and role]
-    T --> U[Save local profile and assign Keycloak role]
-    U --> V[Return completed profile]
+    Route -->|Social complete| SC1[Validate JWT with Keycloak userinfo]
+    SC1 --> SC2[Find or create local social user]
+    SC2 --> SC3[Merge fullName phone role]
+    SC3 --> SC4[Save profile in PostgreSQL]
+    SC4 --> SC5[Assign role to existing Keycloak user]
+    SC5 --> SC6[Return UserApiResponse]
 
-    B -->|QueryOrManageUser| W{JWT based profile?}
-    W -->|Yes| X[Validate JWT and resolve email]
-    X --> Y[Load local profile by email]
-    Y --> Z[Return user profile]
-    W -->|No| AA[Execute CRUD through UserRepository]
-    AA --> AB[Read or write PostgreSQL]
-    AB --> AC[Return entity or confirmation]
+    Route -->|Profile API| PR1[Validate JWT with Keycloak userinfo]
+    PR1 --> PR2[Resolve email from token]
+    PR2 --> PR3[Load local user profile]
+    PR3 --> PR4[Return User entity]
 
-    D -. error .-> EH[GlobalExceptionHandler]
-    K -. error .-> EH
-    P -. error .-> EH
-    R -. error .-> EH
-    Y -. error .-> EH
-    AB -. error .-> EH
+    Route -->|User CRUD API| CRUD1[Validate request body]
+    CRUD1 --> CRUD2[Read or write UserRepository]
+    CRUD2 --> CRUD3[Return entity or confirmation]
+
+    SU2 -. error .-> EH[GlobalExceptionHandler]
+    LI2 -. error .-> EH
+    RF1 -. error .-> EH
+    SC1 -. error .-> EH
+    PR3 -. error .-> EH
+    CRUD2 -. error .-> EH
 ```
 
 
