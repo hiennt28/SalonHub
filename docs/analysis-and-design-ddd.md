@@ -217,8 +217,8 @@ Full OpenAPI specs:
 |/api/bookings/{id}/payment-link|GET|-|"200, 202"|
 
 **Payment service:**
-|Endpoint|Method|Media Type|Response Codes|Description|
-|--------|----
+|Endpoint|Method|Media Type|Response Codes|
+|--------|----|---|---|
 |/api/payments/create|POST|application/json|200|
 |/api/payments/{paymentOrderId}|GET|application/json|200|
 |/api/payments/proceed|PATCH|application/json|200|
