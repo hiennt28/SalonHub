@@ -29,29 +29,69 @@ Phạm vi: Xử lý từ khâu xác thực tài khoản sau đó user chọn d�
 
 ```mermaid
 graph TD
-    U[Khách hàng / Chủ Salon] --> FE[Frontend :3000]
+    %% Định nghĩa User và Frontend
+    User((Khách hàng / Chủ Salon)) --> FE[Frontend :3000]
     FE --> GW[API Gateway :5000]
+
+    %% Service Discovery
+    Discovery[Eureka Server :8761] -.-> GW
+    Discovery -.-> US & SL & CT & SO & BK & PM & NT
+
+    subgraph "Hệ thống Microservices"
+        %% Các dịch vụ quản lý dữ liệu nền tảng
+        subgraph "Dịch vụ Nguồn"
+            US[User Service :5001]
+            SL[Salon Service :5002]
+            CT[Category Service :5003]
+            SO[Service Offering :5004]
+        end
+
+        %% Các dịch vụ nghiệp vụ chính
+        subgraph "Dịch vụ Nghiệp vụ & Sự kiện"
+            BK[Booking Service :5005]
+            PM[Payment Service :5006]
+            NT[Notification Service :5007]
+        end
+    end
     
-    subgraph "Dịch vụ lõi"
-        GW --> BK[Booking Service :5005]
-        GW --> PM[Payment Service :5006]
-        GW --> NT[Notification Service :5007]
+    %% Giao tiếp Gateway
+    GW --> US & SL & CT & SO & BK & PM
+
+    %% Cơ sở dữ liệu và hạ tầng bổ trợ
+    subgraph "Cơ sở hạ tầng & Lưu trữ"
+        %% Database cho từng service
+        DB[(PostgreSQL)]
+        US --- DB
+        SL --- DB
+        CT --- DB
+        SO --- DB
+        BK --- DB
+        PM --- DB
+        NT --- DB
+
+        %% Bảo mật và Thanh toán bên thứ 3
+        KC[Keycloak Auth] --- US
+        ST[Stripe API] --- PM
+        
+        %% Message Broker
+        RMQ{RabbitMQ}
     end
 
-    subgraph "Cơ sở hạ tầng"
-        BK --> DB1[(PostgreSQL: BookingDB)]
-        PM --> DB2[(PostgreSQL: PaymentDB)]
-        NT --> DB3[(PostgreSQL: NotificationDB)]
-        
-        BK -- "Publish Payment Event" --> RMQ[RabbitMQ]
-        RMQ -- "Consume Event" --> PM
-        RMQ -- "Notification Event" --> NT
-        
-        BK -- "Feign Client" --> USER[User Service]
-        BK -- "Feign Client" --> SLN[Salon Service]
-    end
+    %% Luồng giao tiếp nội bộ (Inter-service Communication)
+    BK -- "Feign Client" --> US & SL & SO
+    SO -- "Feign Client" --> CT
+    
+    %% Luồng sự kiện (Event-driven)
+    BK -- "Publish Events" --> RMQ
+    RMQ -- "Payment Queue" --> PM
+    RMQ -- "Notify Queue" --> NT
+    PM -- "Refund/Success Event" --> RMQ
 
-    Discovery[Eureka Server :8761] -.-> GW & BK & PM & NT
+    %% Ghi chú các công nghệ chính trên sơ đồ
+    style KC fill:#f9f,stroke:#333,stroke-width:2px
+    style ST fill:#6772e5,stroke:#fff,color:#fff
+    style RMQ fill:#ff6600,stroke:#fff,color:#fff
+    style Discovery fill:#6db33f,stroke:#fff,color:#fff
 ```
 
 | Component     | Responsibility | Tech Stack | Port |
@@ -62,8 +102,8 @@ graph TD
 |**salon-service**|Quản lý salon|"Spring Boot, PostgreSQL"|5002|
 |**category-service**|Quản lý các danh mục ở salon|"Spring Boot, PostgreSQL"|5003|
 |**service-offering-service**|Quản lý các dịch vụ ở salon|"Spring Boot, PostgreSQL"|5004|
-|**booking-service**|Quản lý đặt lịch|"Spring Boot, PostgreSQL"|5005|
-|**payment-service**|Thanh toán Stripe & Refund|"Spring Boot, Stripe API"|5006|
+|**booking-service**|Quản lý đặt lịch|"Spring Boot, PostgreSQL, RabbitMQ"|5005|
+|**payment-service**|Thanh toán Stripe & Refund|"Spring Boot, Stripe API, RabbitMQ"|5006|
 |**notification-service**|Thông báo & WebSocket|"Spring Boot, RabbitMQ"|5007|
 |**serverRegistry**|Đăng ký & Phát hiện dịch vụ|Spring Cloud Eureka|8761|
 

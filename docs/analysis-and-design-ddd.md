@@ -188,14 +188,42 @@ graph LR
 
 Service Contract specification for each Bounded Context / service.
 Full OpenAPI specs:
-- [`docs/api-specs/service-a.yaml`](api-specs/service-a.yaml)
-- [`docs/api-specs/service-b.yaml`](api-specs/service-b.yaml)
+- [`docs/api-specs/notification-service.yaml`](api-specs/notification-service.yaml)
+- [`docs/api-specs/booking-service.yaml`](api-specs/booking-service.yaml)
+- [`docs/api-specs/payment-service.yaml`](api-specs/payment-service.yaml)
 
-**Service A:**
+**Notification service:**
 
 | Endpoint | Method | Media Type | Response Codes |
 |----------|--------|------------|----------------|
-|          |        |            |                |
+|/api/notifications/user/{userId}|GET|application/json|200|
+|/api/notifications/{notificationId}/read|PUT|application/json|200|
+|/api/notifications/{notificationId}|DELETE|-|204|
+|/api/notifications/salon-owner/salon/{salonId}|GET|application/json|200|
+|/api/notifications|GET|application/json|200|
+|/api/notifications|POST|application/json|200|
+
+**Booking service:**
+| Endpoint | Method | Media Type | Response Codes |
+|----------|--------|------------|----------------|
+|/api/bookings|POST|application/json|202|
+|/api/bookings/customer|GET|application/json|200|
+|/api/bookings/salon|GET|application/json|200|
+|/api/bookings/{bookingId}|GET|application/json|200|
+|/api/bookings/{bookingId}|DELETE|-|200|
+|/api/bookings/{bookingId}/status|PATCH|application/json|200|
+|/api/bookings/slots/salon/{id}/date/{d}|GET|application/json|200|
+|/api/bookings/report|GET|application/json|200|
+|/api/bookings/{id}/payment-link|GET|-|"200, 202"|
+
+**Payment service:**
+|Endpoint|Method|Media Type|Response Codes|Description|
+|--------|----
+|/api/payments/create|POST|application/json|200|
+|/api/payments/{paymentOrderId}|GET|application/json|200|
+|/api/payments/proceed|PATCH|application/json|200|
+|/api/payments/webhook|POST|application/json|200|
+|/api/payments/refund/{bookingId}|POST|-|200|
 
 **Service B:**
 
@@ -258,14 +286,78 @@ flowchart TD
 - Với các API dùng JWT như `/auth/social/complete` và `/api/users/profile`, service trước hết gọi `userinfo` của Keycloak để suy ra email người dùng rồi mới truy vấn dữ liệu local.
 - `GlobalExceptionHandler` chuẩn hóa lỗi validation, lỗi Keycloak, lỗi không tìm thấy user và các lỗi hệ thống khác thành JSON response thống nhất.
 
-**Service A:**
+**Notification service:**
 
 ```mermaid
 flowchart TD
-    A[Receive Request] --> B{Validate?}
-    B -->|Valid| C[(Process / DB)]
-    B -->|Invalid| D[Return 4xx Error]
-    C --> E[Return Response]
+    MQ[RabbitMQ: Receive Event] --> Process[Xử lý Payload sự kiện]
+    Process --> DB[(Lưu Notification vào DB)]
+    DB --> WS{User Online?}
+    WS -->|Yes| Push[Push Real-time qua WebSocket]
+    WS -->|No| Store[Lưu trạng thái chờ đọc]
+    Push --> End[Kết thúc]
+    Store --> End
+```
+
+**Booking service:**
+```mermaid
+flowchart TD
+    A[User: Submit Booking] --> B{Check Slots?}
+    B -->|Busy| C[Return 400 Bad Request]
+    B -->|Available| D[Save Booking Status: PENDING]
+    D --> E[Publish Message to RabbitMQ: 'order.created']
+    E --> F[Return 202 Accepted + BookingId]
+    
+    subgraph Async Processing
+    G[RabbitMQ] --> H[Payment Service]
+    H --> I[Create Stripe Session]
+    I --> J[Update Booking with Payment Link]
+    end
+```
+
+**Payment service:**
+```mermaid
+flowchart TD
+    %% Khởi đầu
+    Start([Bắt đầu thanh toán]) --> ReceiveReq[Nhận yêu cầu từ Booking Service/Gateway]
+    
+    %% Giai đoạn 1: Khởi tạo
+    subgraph Initialization [Khởi tạo giao dịch]
+        ReceiveReq --> CreateOrder[(Lưu Payment Order: PENDING)]
+        CreateOrder --> StripeSDK[Gọi Stripe API: Create Checkout Session]
+        StripeSDK --> GetURL{Lấy được URL?}
+        GetURL -- Không --> LogErr[Ghi Log lỗi & Trả về 500]
+        GetURL -- Có --> SaveURL[(Lưu SessionID & URL vào DB)]
+        SaveURL --> ReturnURL[Trả về Payment Link cho Frontend]
+    end
+
+    %% Giai đoạn 2: Người dùng thao tác
+    ReturnURL --> UserAction[Người dùng thực hiện thanh toán trên Stripe]
+
+    %% Giai đoạn 3: Webhook (Quan trọng nhất)
+    subgraph Webhook_Processing [Xử lý Webhook từ Stripe]
+        StripeEvent[Stripe gửi Webhook Event] --> VerifySig{Xác thực Chữ ký Signature?}
+        VerifySig -- Sai --> Reject[Từ chối request 400]
+        VerifySig -- Đúng --> CheckStatus{Loại Event?}
+        
+        CheckStatus -- session.completed --> Success[Cập nhật DB: SUCCESS]
+        CheckStatus -- payment_failed --> Failed[Cập nhật DB: FAILED]
+        CheckStatus -- expired --> Cancelled[Cập nhật DB: EXPIRED]
+    end
+
+    %% Giai đoạn 4: Đồng bộ hóa hệ thống
+    Success --> PubSuccess[Publish Event: payment.success]
+    Failed --> PubFail[Publish Event: payment.failed]
+    
+    PubSuccess -.-> RMQ{RabbitMQ}
+    PubFail -.-> RMQ
+
+    %% Kết thúc
+    RMQ -.-> BK[Booking Service cập nhật trạng thái cuối]
+    RMQ -.-> NT[Notification Service báo cho User]
+    
+    Reject --> End([Kết thúc])
+    BK --> End
 ```
 
 **Service B:**

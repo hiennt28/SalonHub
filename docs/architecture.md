@@ -65,12 +65,11 @@ Service Discovery: Các dịch vụ tự tìm thấy nhau qua ID đăng ký trê
 
 ### Inter-service Communication Matrix
 
-| From → To     | Service A | Service B | Gateway | Database |
-|---------------|-----------|-----------|---------|----------|
-| **Frontend**  |           |           | REST    |          |
-| **Gateway**   | REST      | REST      |         |          |
-| **Service A** |           | *(?)* |         | SQL      |
-| **Service B** | *(?)* |           |         | SQL      |
+|From → To|Gateway|Booking|Payment|User/Salon|Database|
+|Frontend|REST|-|-|-|-|
+|Gateway|-|REST (lb)|REST (lb)|REST (lb)|-|
+|Booking|-|-|RabbitMQ|Feign (REST)|SQL|
+|Payment|-|Feign|-|Feign|SQL|
 
 ## 5. Data Flow
 
