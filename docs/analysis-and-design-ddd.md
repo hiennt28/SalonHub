@@ -217,8 +217,8 @@ Full OpenAPI specs:
 |/api/bookings/{id}/payment-link|GET|-|"200, 202"|
 
 **Payment service:**
-|Endpoint|Method|Media Type|Response Codes|Description|
-|--------|----
+|Endpoint|Method|Media Type|Response Codes|
+|--------|----|---|---|
 |/api/payments/create|POST|application/json|200|
 |/api/payments/{paymentOrderId}|GET|application/json|200|
 |/api/payments/proceed|PATCH|application/json|200|
@@ -235,56 +235,52 @@ Full OpenAPI specs:
 
 Internal processing flow for each service.
 
-**User Service (`user-service`):**
+**User service:**
 
 ```mermaid
 flowchart TD
-    A[Receive HTTP Request] --> B{Request Type?}
+    Start[Receive request] --> Route{API group}
 
-    B -->|Signup| C[Normalize email]
-    C --> D[Create account in Keycloak]
-    D --> E[Assign Keycloak client role]
-    E --> F[Create local user profile in PostgreSQL]
-    F --> G[Request access token and refresh token from Keycloak]
-    G --> H[Return AuthResponse]
+    Route -->|Auth signup| SU1[Normalize email]
+    SU1 --> SU2[Create user in Keycloak]
+    SU2 --> SU3[Assign Keycloak role]
+    SU3 --> SU4[Save local user profile]
+    SU4 --> SU5[Request access token and refresh token]
+    SU5 --> SU6[Return AuthApiResponse]
 
-    B -->|Login| I[Normalize email]
-    I --> J[Validate credentials via Keycloak token endpoint]
-    J --> K[Load local user by email]
-    K --> L[Attach local role if found]
-    L --> H
+    Route -->|Auth login| LI1[Normalize email]
+    LI1 --> LI2[Validate credentials with Keycloak]
+    LI2 --> LI3[Load local user by email]
+    LI3 --> LI4[Attach local role]
+    LI4 --> LI5[Return AuthApiResponse]
 
-    B -->|Refresh token| M[Send refresh token grant to Keycloak]
-    M --> N[Return new access token pair]
+    Route -->|Refresh token| RF1[Send refresh token grant to Keycloak]
+    RF1 --> RF2[Return AuthApiResponse]
 
-    B -->|Complete social profile| O[Validate Bearer token via Keycloak userinfo]
-    O --> P[Find local user by email or create synthetic social account]
-    P --> Q[Merge fullName phone role]
-    Q --> R[Save profile in PostgreSQL]
-    R --> S[Assign role to existing Keycloak account]
-    S --> T[Return completed user profile]
+    Route -->|Social complete| SC1[Validate JWT with Keycloak userinfo]
+    SC1 --> SC2[Find or create local social user]
+    SC2 --> SC3[Merge fullName phone role]
+    SC3 --> SC4[Save profile in PostgreSQL]
+    SC4 --> SC5[Assign role to existing Keycloak user]
+    SC5 --> SC6[Return UserApiResponse]
 
-    B -->|Get profile| U[Validate Bearer token via Keycloak userinfo]
-    U --> V[Find local user by email]
-    V --> W[Return local user profile]
+    Route -->|Profile API| PR1[Validate JWT with Keycloak userinfo]
+    PR1 --> PR2[Resolve email from token]
+    PR2 --> PR3[Load local user profile]
+    PR3 --> PR4[Return User entity]
 
-    B -->|User CRUD| X[Validate input and route to UserService]
-    X --> Y[Read or write PostgreSQL via UserRepository]
-    Y --> Z[Return entity or confirmation message]
+    Route -->|User CRUD API| CRUD1[Validate request body]
+    CRUD1 --> CRUD2[Read or write UserRepository]
+    CRUD2 --> CRUD3[Return entity or confirmation]
 
-    D -. failure .-> EH[GlobalExceptionHandler maps validation, Keycloak, and not-found errors]
-    J -. failure .-> EH
-    M -. failure .-> EH
-    O -. failure .-> EH
-    V -. failure .-> EH
-    Y -. failure .-> EH
+    SU2 -. error .-> EH[GlobalExceptionHandler]
+    LI2 -. error .-> EH
+    RF1 -. error .-> EH
+    SC1 -. error .-> EH
+    PR3 -. error .-> EH
+    CRUD2 -. error .-> EH
 ```
 
-- `user-service` chia logic thành hai phần chính: xác thực với Keycloak và quản lý hồ sơ người dùng cục bộ trong PostgreSQL.
-- Các API `signup`, `login`, `refresh token` và `social profile completion` đều phụ thuộc vào Keycloak để xác thực hoặc gán role.
-- Dữ liệu local được dùng để lưu `fullName`, `phone`, `role` và làm nguồn hồ sơ nội bộ cho các service khác qua `/api/users/**`.
-- Với các API dùng JWT như `/auth/social/complete` và `/api/users/profile`, service trước hết gọi `userinfo` của Keycloak để suy ra email người dùng rồi mới truy vấn dữ liệu local.
-- `GlobalExceptionHandler` chuẩn hóa lỗi validation, lỗi Keycloak, lỗi không tìm thấy user và các lỗi hệ thống khác thành JSON response thống nhất.
 
 **Notification service:**
 
