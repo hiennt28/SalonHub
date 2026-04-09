@@ -13,7 +13,7 @@ Service này phụ trách:
 
 ## Tech Stack
 
-| Thành phần | Lựa chọn |
+| Component | Choice |
 |-----------|----------|
 | Ngôn ngữ | Java 21 |
 | Framework | Spring Boot 3.5.3 |
@@ -24,7 +24,7 @@ Service này phụ trách:
 
 ## API Endpoints
 
-| Method | Endpoint | Chức năng |
+| Method | Endpoint | Description |
 |--------|----------|-----------|
 | POST | `/auth/signup` | Đăng ký người dùng mới và trả về token |
 | POST | `/auth/login` | Đăng nhập bằng email/password |
@@ -34,7 +34,7 @@ Service này phụ trách:
 
 > Full API specification: [`docs/api-specs/user-service.yaml`](../../docs/api-specs/user-service.yaml)
 
-## Chạy cục bộ
+## Running Locally
 
 ```bash
 # From project root
@@ -68,7 +68,7 @@ user-service/
 
 ## Environment Variables
 
-| Biến | Mô tả | Mặc định |
+| Variable | Description | Defaulth |
 |------|------|----------|
 | `EUREKA_SERVER` | Host của Eureka server | `localhost` |
 | `KEYCLOAK_BASE_URL` | Base URL của Keycloak | `http://localhost:8080` |
