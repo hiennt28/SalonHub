@@ -13,7 +13,7 @@ Service này phụ trách:
 
 ## Tech Stack
 
-| Thành phần | Lựa chọn |
+| Component | Choice |
 |-----------|----------|
 | Ngôn ngữ | Java 21 |
 | Framework | Spring Boot 3.5.3 |
@@ -24,47 +24,24 @@ Service này phụ trách:
 
 ## API Endpoints
 
-| Method | Endpoint | Chức năng |
+| Method | Endpoint | Description |
 |--------|----------|-----------|
 | GET | `/api/salons` | Lấy danh sách toàn bộ salon |
 | GET | `/api/salons/{salonId}` | Lấy chi tiết salon theo id |
 | GET | `/api/salons/search?city={keyword}` | Tìm salon theo city |
 | GET | `/api/salons/owner` | Lấy salon của chủ salon hiện tại từ Bearer token |
 
-> Full API specification: [`docs/api-specs/salon-service.yaml`](../../docs/api-specs/notification-service.yaml)
+> Full API specification: [`docs/api-specs/salon-service.yaml`](../../docs/api-specs/salon-service.yaml)
 
 ## Running Locally
 
-### Yêu cầu trước khi chạy
-
-- Java 21
-- Maven Wrapper (`mvnw` / `mvnw.cmd`)
-- PostgreSQL đang chạy local
-- Eureka Server sẵn sàng tại `http://localhost:8761/eureka/` hoặc được cấu hình qua `EUREKA_SERVER`
-- `user-service` đang hoạt động nếu bạn cần gọi endpoint `/api/salons/owner`
-
-### Chạy bằng Maven
-
 ```bash
-cd services/salon-service
-
-# Windows
-mvnw.cmd spring-boot:run
-
-# macOS / Linux
-./mvnw spring-boot:run
-```
-
-Mặc định service chạy ở cổng `5002`.
-
-### Chạy bằng Docker
-
-```bash
-cd services/salon-service
-
-./mvnw clean package -DskipTests
-docker build -t salon-service .
-docker run -e DB_HOST=host.docker.internal -e EUREKA_SERVER=host.docker.internal -p 5002:5002 salon-service
+# From project root
+# Chạy từ thư mục gốc của dự án
+docker compose up salon-service --build
+# Or run standalone (adapt to your stack)
+cd salon-service/
+mvn spring-boot:run
 ```
 
 ## Project Structure
@@ -93,7 +70,7 @@ salon-service/
 
 ## Environment Variables
 
-| Biến | Mô tả | Mặc định |
+| Variable | Description | Default |
 |------|------|----------|
 | `DB_HOST` | Host của PostgreSQL | `localhost` |
 | `DB_USERNAME` | Tài khoản PostgreSQL | `postgres` |
