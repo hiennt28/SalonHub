@@ -1,16 +1,23 @@
 spring:
   application:
-    name: serverRegistry
-    
-    
+    name: server-registry
+
 server:
   port: 8761
   
 eureka:
   instance:
-    hostname: localhost
+    # Trong Docker, hostname nên được lấy từ biến môi trường (tên service trong compose)
+    hostname: ${EUREKA_HOSTNAME:localhost}
+    # Giúp các service khác nhận diện qua IP trong mạng nội bộ Docker
+    prefer-ip-address: true
   client:
+    # Eureka Server không cần tự đăng ký với chính nó
     fetch-registry: false
     register-with-eureka: false
     service-url:
-      defaultZone: "http://${eureka.instance.hostname}:${server.port}/eureka/"
+      # Sử dụng biến môi trường để đồng bộ với các microservices khác
+      defaultZone: http://${EUREKA_HOSTNAME:localhost}:${server.port}/eureka/
+  server:
+    # Giúp server sẵn sàng nhận đăng ký ngay lập tức khi khởi tạo trong container
+    wait-time-in-ms-when-sync-empty: 0

@@ -1,27 +1,35 @@
 server:
   port: 3000
+  netty:
+    connection-timeout: 5000
 
 spring:
   application:
-    name: frontend
-  # Cấu hình để Spring phục vụ các file tĩnh trong thư mục /static
+    name: frontend-service
+  
   web:
     resources:
       static-locations: classpath:/static/
+      cache:
+        period: 3600 
+
+  cloud:
+    discovery:
+      enabled: false
 
 eureka:
-  instance:
-    # Ưu tiên dùng IP để các service khác và Eureka dễ nhận diện trong Docker
-    prefer-ip-address: true
-    instance-id: ${spring.application.name}:${server.port}
   client:
-    register-with-eureka: true
-    fetch-registry: true
-    service-url:
-      # Nếu chạy máy cá nhân thì dùng localhost, khi lên Docker sẽ dùng tên service Eureka
-      defaultZone: http://${EUREKA_SERVER_HOST:localhost}:8761/eureka/
+    enabled: false
+    register-with-eureka: false
+    fetch-registry: false
 
-# Cấu hình log để bạn dễ theo dõi khi gọi API bị lỗi
 logging:
   level:
+    root: INFO
     org.springframework.web: INFO
+    com.netflix.discovery: 'OFF'
+
+# Cấu hình URL để Frontend gọi lên Gateway
+app:
+  # Sử dụng biến môi trường để linh hoạt giữa Local và Docker
+  api-gateway-url: ${API_GATEWAY_URL:http://localhost:5000}

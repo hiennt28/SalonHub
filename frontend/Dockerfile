@@ -1,32 +1,28 @@
-# Stage 1: Build stage (Sử dụng Maven Wrapper có sẵn trong thư mục của bạn)
-FROM eclipse-temurin:21-jdk-alpine AS build
+# Giai đoạn 1: Build (Sử dụng JDK 21 và Maven)
+FROM maven:3.9.6-eclipse-temurin-21 AS builder
 WORKDIR /app
 
-# Copy các file cấu hình Maven và wrapper trước để tận dụng Docker cache
-COPY .mvn/ .mvn
-COPY mvnw pom.xml ./
-RUN chmod +x mvnw
-# Tải các dependencies về trước (giúp build nhanh hơn ở các lần sau)
-RUN ./mvnw dependency:go-offline
+# 1. Copy file cấu hình Maven trước để cache dependencies (tối ưu tốc độ build)
+COPY pom.xml .
 
-# Copy toàn bộ mã nguồn và build file jar
+# 2. Tải các thư viện cần thiết (điều này giúp lần build sau nhanh hơn)
+RUN mvn dependency:go-offline
+
+# 3. Copy toàn bộ mã nguồn (bao gồm cả các file tĩnh trong src/main/resources)
 COPY src ./src
-RUN ./mvnw clean package -DskipTests
 
-# Stage 2: Run stage (Chỉ giữ lại JRE và file jar để tối ưu dung lượng)
+# 4. Build dự án ra file JAR
+RUN mvn clean package -DskipTests
+
+# Giai đoạn 2: Chạy ứng dụng (Sử dụng JRE 21 nhẹ)
 FROM eclipse-temurin:21-jre-alpine
 WORKDIR /app
 
-# Tạo một user không có quyền root để tăng tính bảo mật
-RUN addgroup -S spring && adduser -S spring -G spring
-USER spring:spring
+# Copy file JAR vừa build từ giai đoạn 'builder' sang
+COPY --from=builder /app/target/*.jar app.jar
 
-# Copy file jar từ stage build sang (tên file jar thường theo cấu dạng artifactId-version.jar)
-# Bạn có thể kiểm tra tên chính xác trong pom.xml hoặc dùng ký tự đại diện *
-COPY --from=build /app/target/*.jar app.jar
-
-# Frontend chạy trên port 3000 như bạn đã thiết lập
+# Cổng 3000 như cấu hình trong application.yml của bạn
 EXPOSE 3000
 
-# Chạy ứng dụng
+# Lệnh khởi chạy
 ENTRYPOINT ["java", "-jar", "app.jar"]

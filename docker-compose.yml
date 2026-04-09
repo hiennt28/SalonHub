@@ -6,27 +6,32 @@
 services:
   # ─── SERVICE REGISTRY (EUREKA) ────────────────────────
   server-registry:
-    build: ./server-registry
+    build: ./services/serverRegistry
+    container_name: server-registry
     ports:
       - "8761:8761"
+    environment:
+      - EUREKA_HOSTNAME=server-registry
     networks:
       - salon-network
 
   # ─── INFRASTRUCTURE ───────────────────────────────────
   postgres-db:
     image: postgres:16-alpine
+    container_name: postgres-db
     environment:
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: 123456
+      POSTGRES_USER: ${DB_USERNAME:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-123456}
     ports:
       - "5432:5432"
     volumes:
-      - postgres_data:/var/lib/postgresql/data
+      - ./init-db:/docker-entrypoint-initdb.d  # Dòng quan trọng nhất
     networks:
       - salon-network
 
   rabbitmq:
     image: rabbitmq:3-management-alpine
+    container_name: rabbitmq-server
     ports:
       - "5672:5672"
       - "15672:15672"
@@ -35,10 +40,11 @@ services:
 
   keycloak:
     image: quay.io/keycloak/keycloak:24.0
+    container_name: keycloak-server
     command: start-dev
     environment:
-      KC_BOOTSTRAP_ADMIN_USERNAME: admin
-      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN_USER:-admin}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-admin}
     ports:
       - "8080:8080"
     networks:
@@ -47,18 +53,21 @@ services:
   # ─── API GATEWAY ──────────────────────────────────────
   gateway:
     build: ./gateway
+    container_name: gateway-service
     ports:
       - "5000:5000"
     depends_on:
       - server-registry
     environment:
-      - EUREKA_SERVER=server-registry
+      - EUREKA_HOST=server-registry
+    env_file: .env
     networks:
       - salon-network
 
-  # ─── CORE MICROSERVICES ───────────────────────────────
+  # ─── CORE MICROSERVICES (Nằm trong thư mục services/) ──
   user-service:
-    build: ./user-service
+    build: ./services/user-service
+    container_name: user-service
     ports:
       - "5001:5001"
     depends_on:
@@ -67,12 +76,15 @@ services:
       - keycloak
     environment:
       - DB_HOST=postgres-db
-      - EUREKA_SERVER=server-registry
+      - EUREKA_HOST=server-registry
+      - KEYCLOAK_BASE_URL=http://keycloak-server:8080
+    env_file: .env
     networks:
       - salon-network
 
   salon-service:
-    build: ./salon-service
+    build: ./services/salon-service
+    container_name: salon-service
     ports:
       - "5002:5002"
     depends_on:
@@ -80,12 +92,14 @@ services:
       - postgres-db
     environment:
       - DB_HOST=postgres-db
-      - EUREKA_SERVER=server-registry
+      - EUREKA_HOST=server-registry
+    env_file: .env
     networks:
       - salon-network
 
   category-service:
-    build: ./category-service
+    build: ./services/category-service
+    container_name: category-service
     ports:
       - "5003:5003"
     depends_on:
@@ -93,12 +107,14 @@ services:
       - postgres-db
     environment:
       - DB_HOST=postgres-db
-      - EUREKA_SERVER=server-registry
+      - EUREKA_HOST=server-registry
+    env_file: .env
     networks:
       - salon-network
 
   service-offering-service:
-    build: ./service-offering-service
+    build: ./services/service-offering-service
+    container_name: service-offering-service
     ports:
       - "5004:5004"
     depends_on:
@@ -106,12 +122,14 @@ services:
       - postgres-db
     environment:
       - DB_HOST=postgres-db
-      - EUREKA_SERVER=server-registry
+      - EUREKA_HOST=server-registry
+    env_file: .env
     networks:
       - salon-network
 
   booking-service:
-    build: ./booking-service
+    build: ./services/booking-service
+    container_name: booking-service
     ports:
       - "5005:5005"
     depends_on:
@@ -120,13 +138,15 @@ services:
       - rabbitmq
     environment:
       - DB_HOST=postgres-db
-      - EUREKA_SERVER=server-registry
-      - RABBIT_HOST=rabbitmq
+      - EUREKA_HOST=server-registry
+      - RABBITMQ_HOST=rabbitmq-server
+    env_file: .env
     networks:
       - salon-network
 
   payment-service:
-    build: ./payment-service
+    build: ./services/payment-service
+    container_name: payment-service
     ports:
       - "5006:5006"
     depends_on:
@@ -135,13 +155,15 @@ services:
       - rabbitmq
     environment:
       - DB_HOST=postgres-db
-      - EUREKA_SERVER=server-registry
-      - RABBIT_HOST=rabbitmq
+      - EUREKA_HOST=server-registry
+      - RABBITMQ_HOST=rabbitmq-server
+    env_file: .env
     networks:
       - salon-network
 
   notification-service:
-    build: ./notification-service
+    build: ./services/notification-service
+    container_name: notification-service
     ports:
       - "5007:5007"
     depends_on:
@@ -150,18 +172,23 @@ services:
       - rabbitmq
     environment:
       - DB_HOST=postgres-db
-      - EUREKA_SERVER=server-registry
-      - RABBIT_HOST=rabbitmq
+      - EUREKA_HOST=server-registry
+      - RABBITMQ_HOST=rabbitmq-server
+    env_file: .env
     networks:
       - salon-network
 
   # ─── FRONTEND ─────────────────────────────────────────
   frontend:
     build: ./frontend
+    container_name: frontend-app
     ports:
       - "3000:3000"
     depends_on:
       - gateway
+    environment:
+      # Vì đây là code chạy trên trình duyệt khách, nên vẫn trỏ về localhost
+      - API_GATEWAY_URL=http://localhost:5000
     networks:
       - salon-network
 

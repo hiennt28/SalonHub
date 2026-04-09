@@ -9,7 +9,7 @@ spring:
         add-to-simple-url-handler-mapping: true
         cors-configurations:
           '[/**]':
-            allowedOrigins: "http://localhost:3000"
+            allowedOrigins: "${FRONTEND_URL:http://localhost:3000}"
             allowedMethods:
               - GET
               - POST
@@ -76,9 +76,9 @@ spring:
       resource-server:
         jwt:
           # Đã trỏ về localhost và realm master
-          issuer-uri: http://localhost:8080/realms/master
-          jwk-set-uri: http://localhost:8080/realms/master/protocol/openid-connect/certs
-
+          issuer-uri: http://${KEYCLOAK_HOST:localhost}:${KEYCLOAK_PORT:8080}/realms/master
+          jwk-set-uri: http://${KEYCLOAK_HOST:localhost}:${KEYCLOAK_PORT:8080}/realms/master/protocol/openid-connect/certs
+          
 server:
   port: 5000
 
@@ -92,4 +92,4 @@ eureka:
     register-with-eureka: true
     service-url:
       # Đã chốt cổng 8761
-      defaultZone: http://localhost:8761/eureka/
+      defaultZone: http://${EUREKA_HOST:localhost}:${EUREKA_PORT:8761}/eureka/

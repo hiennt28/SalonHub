@@ -85,7 +85,7 @@ graph TD
     PM -- "tạo link thanh toán rồi gửi lên payment-link-queue" --> RMQ
     RMQ -- "trả về dữ liệu cho ai đăng kí payment-link-queue" --> BK
     BK -- "lưu trữ dữ liệu rồi gửi link thanh toán lên frontend" --> FE
-    PM -- "gửi thông tin booking lên rabbitMQ qua topic booking-queue và thông báo lên notification-queue --> RMQ
+    PM -- "gửi thông tin booking lên rabbitMQ qua topic booking-queue và thông báo lên notification-queue" --> RMQ
     RMQ -- "trả dữ liệu về cho những bên đăng kí topic notification-queue" --> NT
     NT -- "đưa ra thông báo cho user" --> FE
 

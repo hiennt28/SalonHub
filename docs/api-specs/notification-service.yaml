@@ -18,12 +18,12 @@ servers:
     description: Direct Notification Service access (Local)
 
 paths:
-  # --- Customer Endpoints ---
+  # --- User Endpoints ---
   /api/notifications/user/{userId}:
     get:
-      summary: Get all notifications for a specific customer
+      summary: Get all notifications for a specific user
       tags:
-        - Customer Notifications
+        - User Notifications
       parameters:
         - name: userId
           in: path
@@ -45,7 +45,7 @@ paths:
     put:
       summary: Mark a notification as read
       tags:
-        - Customer Notifications
+        - User Notifications
       parameters:
         - name: notificationId
           in: path
@@ -61,21 +61,6 @@ paths:
               schema:
                 $ref: '#/components/schemas/NotificationDto'
 
-  /api/notifications/{notificationId}:
-    delete:
-      summary: Delete a notification
-      tags:
-        - Customer Notifications
-      parameters:
-        - name: notificationId
-          in: path
-          required: true
-          schema:
-            type: integer
-            format: int64
-      responses:
-        '204':
-          description: Notification deleted successfully
 
   # --- Salon Owner Endpoints ---
   /api/notifications/salon-owner/salon/{salonId}:
@@ -100,28 +85,6 @@ paths:
                 items:
                   $ref: '#/components/schemas/NotificationDto'
 
-  # --- Internal/Admin Endpoints ---
-  /api/notifications:
-    get:
-      summary: List all notifications in the system
-      tags:
-        - Admin
-      responses:
-        '200':
-          description: A list of all raw notifications
-    post:
-      summary: Create a notification manually
-      tags:
-        - Admin
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/Notification'
-      responses:
-        '200':
-          description: Notification created
 
 components:
   schemas:

@@ -3,9 +3,9 @@ spring:
     name: user-service
 
   datasource:
-    url: jdbc:postgresql://localhost:5432/UserServiceDB
-    username: postgres
-    password: 123456
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/UserServiceDB
+    username: ${DB_USERNAME:postgres}
+    password: ${DB_PASSWORD:123456}
 
   jpa:
     hibernate:
@@ -23,7 +23,7 @@ eureka:
     fetch-registry: true
     register-with-eureka: true
     service-url:
-      defaultZone: http://${EUREKA_SERVER:localhost}:8761/eureka/
+      defaultZone: http://${EUREKA_HOST:localhost}:${EUREKA_PORT:8761}/eureka/
 
 keycloak:
   base-url: ${KEYCLOAK_BASE_URL:http://localhost:8080}

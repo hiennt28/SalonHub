@@ -3,9 +3,9 @@ spring:
     name: category-service
   datasource:
     # Cấu hình DB qua biến môi trường
-    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/CategoryServiceDB}
-    username: ${SPRING_DATASOURCE_USERNAME:postgres}
-    password: ${SPRING_DATASOURCE_PASSWORD:123456}
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/CategoryServiceDB
+    username: ${DB_USERNAME:postgres}
+    password: ${DB_PASSWORD:123456}
     driver-class-name: org.postgresql.Driver
   
   jpa:
@@ -40,4 +40,4 @@ eureka:
     register-with-eureka: true
     service-url:
       # URL của Eureka Server cũng nên dùng biến
-      defaultZone: ${EUREKA_CLIENT_SERVICE_URL_DEFAULTZONE:http://localhost:8761/eureka/}
+      defaultZone: http://${EUREKA_HOST:localhost}:${EUREKA_PORT:8761}/eureka/

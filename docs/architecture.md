@@ -76,17 +76,21 @@ Service Discovery: Các dịch vụ tự tìm thấy nhau qua ID đăng ký trê
 Describe the typical request flow:
 
 ```
-1. User gửi request đặt lịch đến Gateway.
+1. Authentication: User đăng nhập qua Keycloak/Gateway để lấy JWT Token.
 
-2. Gateway điều hướng đến Booking Service.
+2. Booking Request: User gửi request đặt lịch đến Gateway -> Gateway check Token và điều hướng đến Booking Service.
 
-3. Booking Service gọi User/Salon Service (qua Feign) để xác thực thông tin.
+3. Verification (Synchronous): Booking Service gọi User/Salon Service (qua OpenFeign) để kiểm tra sự tồn tại của khách hàng và salon.
 
-4. Booking Service lưu DB và đẩy tin nhắn vào RabbitMQ.
+4. Event Publishing: Booking Service lưu thông tin đặt lịch "PENDING" vào DB và đẩy sự kiện BookingCreated vào RabbitMQ.
 
-5. Payment Service nhận tin nhắn, tạo link Stripe và trả về cho User qua Booking.
+5. Payment Processing: Payment Service tiêu thụ tin nhắn, gọi Stripe API tạo session thanh toán và trả về link cho User.
 
-6. Notification Service nhận tin nhắn và báo cho User qua WebSocket.
+6. Real-time Notify: Notification Service nhận tin từ RabbitMQ và báo cho User qua WebSocket về trạng thái chờ thanh toán.
+
+7. Webhook: Sau khi User thanh toán, Stripe gửi Webhook về cho Payment Service.
+
+8. Completion: Payment Service xác nhận, gửi sự kiện PaymentSuccess vào RabbitMQ để Booking Service cập nhật DB thành "CONFIRMED" và Notification Service gửi thông báo thành công cho User.
 ```
 
 ## 6. Architecture Diagram
@@ -99,6 +103,11 @@ Describe the typical request flow:
 graph TD
     User((User / Client)) -->|Port 3000| FE[Frontend]
     FE -->|API Call| GW[API Gateway]
+    
+    subgraph AUTH["Identity Provider"]
+        KC[Keycloak Server]
+    end
+    GW <--> KC
 
     subgraph SERVICE["Service Ecosystem"]
         GW --> BK[Booking Service]
@@ -106,31 +115,24 @@ graph TD
         GW --> SL[Salon Service]
         GW --> PM[Payment Service]
 
-        BK <-->|OpenFeign| US
-        BK <-->|OpenFeign| SL
+        BK == OpenFeign ==> US
+        BK == OpenFeign ==> SL
 
-        BK -.->|Create Payment Event| RMQ[RabbitMQ]
+        BK -.->|Events| RMQ[RabbitMQ]
         RMQ -.-> PM
-        RMQ -.->|Notify Event| NT[Notification Service]
+        RMQ -.->|Notify| NT[Notification Service]
+        PM -.->|Payment Update| RMQ
     end
 
-    subgraph INFRA["Registry & Infrastructure"]
+    subgraph INFRA["Observability & Registry"]
         Eureka[Eureka Server]
-
-        BK --- Eureka
-        US --- Eureka
-        SL --- Eureka
-        PM --- Eureka
-        NT --- Eureka
-        GW --- Eureka
-
+        ZP[Zipkin Server]
+        
+        SERVICE --- Eureka
+        SERVICE --- ZP
+        
         DB[(PostgreSQL)]
-
-        BK --- DB
-        US --- DB
-        SL --- DB
-        PM --- DB
-        NT --- DB
+        SERVICE --- DB
     end
 
     PM <-->|External API| Stripe[Stripe API]

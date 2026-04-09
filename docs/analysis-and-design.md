@@ -50,7 +50,7 @@ sequenceDiagram
     Gateway->>Salon: Truy vấn danh sách Salon/Dịch vụ
     Salon-->>Customer: Hiển thị kết quả
     
-    Customer->>Booking: Yêu cầu đặt lịch (Service ID, Time Slot)
+    Customer->>Booking: Yêu cầu đặt lịch
     Booking->>Booking: Khởi tạo bản ghi (Status: PENDING)
     
     Booking->>Payment: Yêu cầu tạo phiên thanh toán
@@ -66,7 +66,7 @@ sequenceDiagram
     Booking->>Booking: Cập nhật trạng thái (Status: CONFIRMED)
     Booking->>Broker: Phát sự kiện "BookingConfirmed"
     Broker-->>Salon: Thông báo cho chủ Salon cập nhật lịch
-    Broker-->>Customer: Gửi thông báo xác nhận qua App/Email
+    Broker-->>Customer: Gửi thông báo cho khách cập nhật lịch
 ```
 
 ### 1.2 Existing Automation Systems
@@ -101,9 +101,16 @@ Non-functional requirements serve as input for identifying Utility Service and M
 
 Decompose the process from 1.1 into granular actions. Mark actions unsuitable for service encapsulation.
 
-| # | Action | Actor | Description | Suitable? |
-|---|--------|-------|-------------|-----------|
-|   |        |       |             | ✅ / ❌    |
+|#|Action|Actor|Description|Suitable?|
+|-|------|-----|-----------|--------|
+|1|Đăng nhập hệ thống|Khách hàng|Xác thực qua Keycloak để lấy JWT.|✅|
+|2|Tìm kiếm Salon/Dịch vụ|Khách hàng|Xem danh sách salon và các dịch vụ đi kèm.|✅|
+|3|Chọn thợ làm tóc (Stylist)|Khách hàng|Chọn nhân viên cụ thể dựa trên cảm tính/kinh nghiệm.|❌|
+|4|Kiểm tra lịch trống|Hệ thống|Kiểm tra thời gian khả dụng của Salon.|✅|
+|5|Tạo đơn đặt lịch (Booking)|Khách hàng|Gửi yêu cầu đặt lịch với dịch vụ đã chọn.|✅|
+|6|Tư vấn kiểu tóc trực tiếp|Nhân viên|Tư vấn cho khách khi khách đến salon (Offline).|❌|
+|7|Thực hiện thanh toán|Khách hàng|Xử lý giao dịch qua Stripe.|✅|
+|8|Gửi thông báo xác nhận|Hệ thống|Gửi email hoặc tin nhắn đẩy (Push) tới khách.|✅|
 
 > Actions marked ❌: manual-only, require human judgment, or cannot be encapsulated as a service.
 
@@ -111,31 +118,49 @@ Decompose the process from 1.1 into granular actions. Mark actions unsuitable fo
 
 Identify business entities and group reusable (agnostic) actions into Entity Service Candidates.
 
-| Entity | Service Candidate | Agnostic Actions |
-|--------|-------------------|------------------|
-|        |                   |                  |
+|Entity|Service Candidate|Agnostic Actions (Hành động dùng chung)|
+|---|----|----|
+|User|user-service|"Tạo tài khoản, quản lý quyền (Roles)."|
+|Salon|salon-service|"Thêm mới salon, cập nhật địa chỉ, quản lý thông tin liên hệ."|
+|Category|category-service|"Quản lý danh mục, mô tả danh mục."|
+|Service|service-offering-service|"Quản lý các dịch vụ chi tiết trong danh mục, thiết lập giá tiền, mô tả dịch vụ."|
+|Notification|notification-service|"Lưu lịch sử thông báo, quản lý template tin nhắn."|
 
 ### 2.4 Task Service Candidate
 
 Group process-specific (non-agnostic) actions into a Task Service Candidate.
 
-| Non-agnostic Action | Task Service Candidate |
-|---------------------|------------------------|
-|                     |                        |
+|Non-agnostic Action|Task Service Candidate|
+|---|---|
+|Điều phối đặt lịch|"booking-service (Phối hợp kiểm tra User, Salon để tạo đơn)."|
+|Xử lý giao dịch tài chính|"payment-service (Tích hợp Stripe API, xử lý hoàn tiền, cập nhật trạng thái hóa đơn)."|
+|Đẩy thông báo thời gian thực|notification-service (Sử dụng WebSocket và RabbitMQ để đẩy tin nhắn ngay lập tức).|
 
 ### 2.5 Identify Resources
 
 Map entities/processes to REST URI Resources.
 
-| Entity / Process | Resource URI |
-|------------------|--------------|
-|                  |              |
+|Entity / Process|Resource URI|
+|---|--|
+|Người dùng / Tài khoản|/api/users|
+|Cửa hàng Salon|/api/salons|
+|Danh mục dịch vụ|/api/categories|
+|Gói dịch vụ chi tiết|/api/service-offerings|
+|Đơn đặt lịch|/api/bookings|
+|Giao dịch thanh toán|/api/payments|
+|Thông báo|/api/notifications|
 
 ### 2.6 Associate Capabilities with Resources and Methods
 
 | Service Candidate | Capability | Resource | HTTP Method |
 |-------------------|------------|----------|-------------|
-|                   |            |          |             |
+|user-service|Lấy thông tin cá nhân|/api/users/me|GET|
+|salon-service|Lấy danh sách salon|/api/salons|GET|
+|booking-service|Tạo mới một lịch hẹn|/api/bookings|POST|
+|booking-service|Hủy lịch hẹn|/api/bookings/{id}/cancel|PUT|
+|payment-service|Tạo phiên thanh toán Stripe|/api/payments/checkout|POST|
+|category-service|Quản lý danh mục|/api/v1/categories|POST/PUT/DELETE|
+|notification-service|Đánh dấu thông báo đã đọc|/api/notifications/{id}/read|PUT|
 
 ### 2.7 Utility Service & Microservice Candidates
 
@@ -143,7 +168,11 @@ Based on Non-Functional Requirements (1.3) and Processing Requirements, identify
 
 | Candidate | Type (Utility / Microservice) | Justification |
 |-----------|-------------------------------|---------------|
-|           |                               |               |
+|API Gateway|Utility|"Đóng vai trò là điểm vào duy nhất, xử lý định tuyến (Routing), cắt ngang (Cross-cutting) như xác thực JWT và giới hạn lưu lượng (Rate limiting)."|
+|Eureka Server|Utility|Giải quyết bài toán Service Discovery; giúp các service tự tìm thấy nhau trong môi trường container (Docker) mà không cần hard-code IP.|
+|RabbitMQ|Utility|"Đảm bảo tính bất đồng bộ và tin cậy. Giúp hệ thống không bị nghẽn khi xử lý đồng thời việc đặt lịch, thanh toán và gửi thông báo."|
+|Keycloak|Microservice (Auth)|"Cung cấp giải pháp bảo mật chuyên nghiệp (OAuth2/OIDC), giúp tách biệt logic quản lý danh tính ra khỏi logic nghiệp vụ của Salon."|
+|Notification Service|Microservice|Sử dụng WebSocket để đẩy dữ liệu thời gian thực mà không làm ảnh hưởng đến hiệu năng của các dịch vụ nghiệp vụ chính như Booking.|
 
 ### 2.8 Service Composition Candidates
 
@@ -151,18 +180,40 @@ Interaction diagram showing how Service Candidates collaborate to fulfill the bu
 
 ```mermaid
 sequenceDiagram
-    participant Client
-    participant TaskService
-    participant EntityServiceA
-    participant EntityServiceB
-    participant UtilityService
+    participant Client as Frontend (Spring web)
+    participant GW as API Gateway (Utility)
+    participant BK as Booking Service (Task)
+    participant SL as Salon Service (Entity)
+    participant PM as Payment Service (Entity/Task)
+    participant NT as Notification Service (Utility)
+    participant RMQ as RabbitMQ (Broker)
 
-    Client->>TaskService: (fill in)
-    TaskService->>EntityServiceA: (fill in)
-    EntityServiceA-->>TaskService: (fill in)
-    TaskService->>EntityServiceB: (fill in)
-    EntityServiceB-->>TaskService: (fill in)
-    TaskService-->>Client: (fill in)
+    Note over Client, RMQ: Quy trình Đặt lịch và Thanh toán
+
+    Client->>GW: 1. POST /api/bookings (JWT Token)
+    GW->>GW: 2. Verify JWT via Keycloak
+    GW->>BK: 3. Forward Booking Request
+    
+    BK->>SL: 4. Validate Salon & Service availability (Feign)
+    SL-->>BK: 5. Return Availability Status
+    
+    BK->>BK: 6. Create Booking (Status: PENDING)
+    
+    BK->>RMQ: 7. Publish "Booking Created" Event
+    RMQ-->>PM: 8. Trigger Payment Process
+    
+    PM->>PM: 9. Generate Stripe Checkout Link
+    PM-->>BK: 10. Return Payment Link (via RabbitMQ)
+    
+    BK-->>Client: 11. Return 201 Created + Stripe Link
+    
+    Note over Client, PM: Sau khi người dùng thanh toán thành công
+    
+    PM->>RMQ: 12. Publish "Payment Success" Event
+    RMQ-->>BK: 13. Update Status to PAID
+    RMQ-->>NT: 14. Trigger Notification
+    
+    NT->>Client: 15. Push Real-time Notification (WebSocket)
 ```
 
 ---
@@ -172,8 +223,15 @@ sequenceDiagram
 ### 3.1 Uniform Contract Design
 
 Service Contract specification for each service. Full OpenAPI specs:
-- [`docs/api-specs/service-a.yaml`](api-specs/service-a.yaml)
-- [`docs/api-specs/service-b.yaml`](api-specs/service-b.yaml)
+- [`docs/api-specs/user-service.yaml`](api-specs/user-service.yaml)
+- [`docs/api-specs/salon-service.yaml`](api-specs/salon-service.yaml)
+- [`docs/api-specs/category-service.yaml`](api-specs/category-service.yaml)
+- [`docs/api-specs/service-offering-service.yaml`](api-specs/service-offering-service.yaml)
+- [`docs/api-specs/booking-service.yaml`](api-specs/booking-service.yaml)
+- [`docs/api-specs/payment-service.yaml`](api-specs/payment-service.yaml)
+- [`docs/api-specs/notification-service.yaml`](api-specs/notfication-service.yaml)
+
+
 
 **Service A:**
 
@@ -186,6 +244,41 @@ Service Contract specification for each service. Full OpenAPI specs:
 | Endpoint | Method | Media Type | Response Codes |
 |----------|--------|------------|----------------|
 |          |        |            |                |
+
+
+**Notification service:**
+
+| Endpoint | Method | Media Type | Response Codes |
+|----------|--------|------------|----------------|
+|/api/notifications/user/{userId}|GET|application/json|200|
+|/api/notifications/{notificationId}/read|PUT|application/json|200|
+|/api/notifications/{notificationId}|DELETE|-|204|
+|/api/notifications/salon-owner/salon/{salonId}|GET|application/json|200|
+|/api/notifications|GET|application/json|200|
+|/api/notifications|POST|application/json|200|
+
+**Booking service:**
+| Endpoint | Method | Media Type | Response Codes |
+|----------|--------|------------|----------------|
+|/api/bookings|POST|application/json|202|
+|/api/bookings/customer|GET|application/json|200|
+|/api/bookings/salon|GET|application/json|200|
+|/api/bookings/{bookingId}|GET|application/json|200|
+|/api/bookings/{bookingId}|DELETE|-|200|
+|/api/bookings/{bookingId}/status|PATCH|application/json|200|
+|/api/bookings/slots/salon/{id}/date/{d}|GET|application/json|200|
+|/api/bookings/report|GET|application/json|200|
+|/api/bookings/{id}/payment-link|GET|-|"200, 202"|
+
+**Payment service:**
+|Endpoint|Method|Media Type|Response Codes|
+|--------|----|---|---|
+|/api/payments/create|POST|application/json|200|
+|/api/payments/{paymentOrderId}|GET|application/json|200|
+|/api/payments/proceed|PATCH|application/json|200|
+|/api/payments/webhook|POST|application/json|200|
+|/api/payments/refund/{bookingId}|POST|-|200|
+
 
 ### 3.2 Service Logic Design
 
@@ -209,4 +302,127 @@ flowchart TD
     B -->|Valid| C[(Process / DB)]
     B -->|Invalid| D[Return 4xx Error]
     C --> E[Return Response]
+```
+Luồng xử lý nội bộ của từng service.
+
+**User service:**
+
+```mermaid
+flowchart TD
+    Start[Nhận yêu cầu] --> Route{Nhóm API}
+
+    Route -->|Đăng ký| SU1[Chuẩn hóa email]
+    SU1 --> SU2[Tạo user trong Keycloak]
+    SU2 --> SU3[Gán role trong Keycloak]
+    SU3 --> SU4[Lưu hồ sơ user local]
+    SU4 --> SU5[Lấy access token và refresh token]
+    SU5 --> SU6[Trả về AuthApiResponse]
+
+    Route -->|Đăng nhập| LI1[Chuẩn hóa email]
+    LI1 --> LI2[Xác thực thông tin qua Keycloak]
+    LI2 --> LI3[Tìm user local theo email]
+    LI3 --> LI4[Gắn role local]
+    LI4 --> LI5[Trả về AuthApiResponse]
+
+    Route -->|Làm mới token| RF1[Gửi refresh token tới Keycloak]
+    RF1 --> RF2[Trả về AuthApiResponse]
+
+    Route -->|Hoàn thiện hồ sơ social| SC1[Xác thực JWT qua userinfo]
+    SC1 --> SC2[Tìm hoặc tạo social user local]
+    SC2 --> SC3[Cập nhật fullName phone role]
+    SC3 --> SC4[Lưu hồ sơ vào PostgreSQL]
+    SC4 --> SC5[Gán role cho user Keycloak]
+    SC5 --> SC6[Trả về UserApiResponse]
+
+    Route -->|Profile API| PR1[Xác thực JWT qua userinfo]
+    PR1 --> PR2[Lấy email từ token]
+    PR2 --> PR3[Tìm hồ sơ user local]
+    PR3 --> PR4[Trả về User entity]
+
+    Route -->|User CRUD API| CRUD1[Validate request body]
+    CRUD1 --> CRUD2[Đọc ghi UserRepository]
+    CRUD2 --> CRUD3[Trả về entity hoặc thông báo]
+
+    SU2 -. error .-> EH[GlobalExceptionHandler]
+    LI2 -. error .-> EH
+    RF1 -. error .-> EH
+    SC1 -. error .-> EH
+    PR3 -. error .-> EH
+    CRUD2 -. error .-> EH
+```
+
+
+
+**Notification service:**
+
+```mermaid
+flowchart TD
+    MQ[RabbitMQ: Receive Event] --> Process[Xử lý Payload sự kiện]
+    Process --> DB[(Lưu Notification vào DB)]
+    DB --> WS{User Online?}
+    WS -->|Yes| Push[Push Real-time qua WebSocket]
+    WS -->|No| Store[Lưu trạng thái chờ đọc]
+    Push --> End[Kết thúc]
+    Store --> End
+```
+
+**Booking service:**
+```mermaid
+flowchart TD
+    A[User: Submit Booking] --> B{Check Slots?}
+    B -->|Busy| C[Return 400 Bad Request]
+    B -->|Available| D[Save Booking Status: PENDING]
+    D --> E[Publish Message to RabbitMQ: 'order.created']
+    E --> F[Return 202 Accepted + BookingId]
+    
+    subgraph Async Processing
+    G[RabbitMQ] --> H[Payment Service]
+    H --> I[Create Stripe Session]
+    I --> J[Update Booking with Payment Link]
+    end
+```
+
+**Payment service:**
+```mermaid
+flowchart TD
+    %% Khởi đầu
+    Start([Bắt đầu thanh toán]) --> ReceiveReq[Nhận yêu cầu từ Booking Service/Gateway]
+    
+    %% Giai đoạn 1: Khởi tạo
+    subgraph Initialization [Khởi tạo giao dịch]
+        ReceiveReq --> CreateOrder[(Lưu Payment Order: PENDING)]
+        CreateOrder --> StripeSDK[Gọi Stripe API: Create Checkout Session]
+        StripeSDK --> GetURL{Lấy được URL?}
+        GetURL -- Không --> LogErr[Ghi Log lỗi & Trả về 500]
+        GetURL -- Có --> SaveURL[(Lưu SessionID & URL vào DB)]
+        SaveURL --> ReturnURL[Trả về Payment Link cho Frontend]
+    end
+
+    %% Giai đoạn 2: Người dùng thao tác
+    ReturnURL --> UserAction[Người dùng thực hiện thanh toán trên Stripe]
+
+    %% Giai đoạn 3: Webhook (Quan trọng nhất)
+    subgraph Webhook_Processing [Xử lý Webhook từ Stripe]
+        StripeEvent[Stripe gửi Webhook Event] --> VerifySig{Xác thực Chữ ký Signature?}
+        VerifySig -- Sai --> Reject[Từ chối request 400]
+        VerifySig -- Đúng --> CheckStatus{Loại Event?}
+        
+        CheckStatus -- session.completed --> Success[Cập nhật DB: SUCCESS]
+        CheckStatus -- payment_failed --> Failed[Cập nhật DB: FAILED]
+        CheckStatus -- expired --> Cancelled[Cập nhật DB: EXPIRED]
+    end
+
+    %% Giai đoạn 4: Đồng bộ hóa hệ thống
+    Success --> PubSuccess[Publish Event: payment.success]
+    Failed --> PubFail[Publish Event: payment.failed]
+    
+    PubSuccess -.-> RMQ{RabbitMQ}
+    PubFail -.-> RMQ
+
+    %% Kết thúc
+    RMQ -.-> BK[Booking Service cập nhật trạng thái cuối]
+    RMQ -.-> NT[Notification Service báo cho User]
+    
+    Reject --> End([Kết thúc])
+    BK --> End
 ```
