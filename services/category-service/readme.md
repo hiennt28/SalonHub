@@ -13,7 +13,7 @@ Service này phụ trách:
 
 ## Tech Stack
 
-| Thành phần | Lựa chọn |
+| Component | Choice |
 |-----------|----------|
 | Ngôn ngữ | Java 21 |
 | Framework | Spring Boot 3.5.13 |
@@ -30,37 +30,17 @@ Service này phụ trách:
 | GET | `/api/categories/{categoryId}` | Lấy chi tiết category theo id |
 | GET | `/api/categories/salon-owner/salon/{salonId}/category/{categoryId}` | Lấy category theo `salonId` và `categoryId` |
 
+> Full API specification: [`docs/api-specs/category-service.yaml`](../../docs/api-specs/category-service.yaml)
+
 ## Running Locally
 
-### Yêu cầu trước khi chạy
-
-- Java 21
-- Maven Wrapper (`mvnw` / `mvnw.cmd`)
-- PostgreSQL đang chạy local
-- Eureka Server sẵn sàng tại `http://localhost:8761/eureka/` hoặc được cấu hình qua `EUREKA_CLIENT_SERVICE_URL_DEFAULTZONE`
-
-### Chạy bằng Maven
-
 ```bash
-cd services/category-service
-
-# Windows
-mvnw.cmd spring-boot:run
-
-# macOS / Linux
-./mvnw spring-boot:run
-```
-
-Mặc định service chạy ở cổng `5003`.
-
-### Chạy bằng Docker
-
-```bash
-cd services/category-service
-
-./mvnw clean package -DskipTests
-docker build -t category-service .
-docker run -e SPRING_DATASOURCE_URL=jdbc:postgresql://host.docker.internal:5432/CategoryServiceDB -e EUREKA_CLIENT_SERVICE_URL_DEFAULTZONE=http://host.docker.internal:8761/eureka/ -p 5003:5003 category-service
+# From project root
+# Chạy từ thư mục gốc của dự án
+docker compose up category-service --build
+# Or run standalone (adapt to your stack)
+cd category-service/
+mvn spring-boot:run
 ```
 
 ## Project Structure
@@ -88,7 +68,7 @@ category-service/
 
 ## Environment Variables
 
-| Biến | Mô tả | Mặc định |
+| Variable | Description | Default |
 |------|------|----------|
 | `SPRING_DATASOURCE_URL` | JDBC URL của PostgreSQL | `jdbc:postgresql://localhost:5432/CategoryServiceDB` |
 | `SPRING_DATASOURCE_USERNAME` | Tài khoản PostgreSQL | `postgres` |
