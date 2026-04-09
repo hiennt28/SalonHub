@@ -20,9 +20,9 @@ public interface PaymentService {
                                    Double amount,
                                    Long orderId) throws StripeException;
 
-    boolean proceedPaymentStatus(PaymentOrder paymentOrder,
-                                 String paymentId,
-                                 String paymentLinkId);
+//    boolean proceedPaymentStatus(PaymentOrder paymentOrder,
+//                                 String paymentId,
+//                                 String paymentLinkId);
 
     void handleWebhook(String payload, String sigHeader);
 

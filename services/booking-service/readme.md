@@ -65,14 +65,14 @@ booking-service/
 ├── src/main/java/com/salon/booking/
 │   ├── config/             # Cấu hình hệ thống (WebSocket, RabbitMQ, CorsConfig)
 │   ├── controller/         # REST Controllers (Xử lý Request từ Gateway)
-│   ├── domain/             # Các đối tượng dữ liệu nội bộ
+│   ├── domain/             # Các đối tượng dữ liệu nội bộ dạng enum 
 │   ├── event/              # Định nghĩa các sự kiện (Events) để gửi/nhận qua Message Broker
 │   ├── mapper/             # Chuyển đổi dữ liệu giữa Entity và DTO (BookingMapper)
 │   ├── message/            # Xử lý Logic gửi/nhận tin nhắn (Producers & Consumers)
 │   ├── model/              # Các thực thể (Booking)
 │   ├── payload/            # Chứa các DTO (Data Transfer Objects) cho Request và Response
 │   ├── repository/         # Lớp truy cập cơ sở dữ liệu (Spring Data JPA)
-│   ├── scheduler/          # Các tác vụ tự động (ví dụ: Tự động hủy lịch nếu hết hạn thanh toán)
+│   ├── scheduler/          # Các tác vụ tự động (ví dụ: PaymentService bị lỗi ;tự động hủy lịch nếu hết hạn thanh toán)
 │   ├── service/            # Lớp xử lý nghiệp vụ chính (Business Logic)
 │   └── BookingServiceApplication.java   # Lớp khởi chạy ứng dụng
 ├── src/main/resources/

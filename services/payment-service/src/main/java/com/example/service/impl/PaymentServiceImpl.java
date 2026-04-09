@@ -135,16 +135,16 @@ public class PaymentServiceImpl implements PaymentService {
         return session.getUrl();
     }
 
-    @Override
-    public boolean proceedPaymentStatus(PaymentOrder paymentOrder,
-                                        String paymentId,
-                                        String paymentLinkId) {
-        if (PaymentStatus.PENDING.equals(paymentOrder.getStatus())) {
-            markPaymentSuccessful(paymentOrder);
-            return true;
-        }
-        return false;
-    }
+//    @Override
+//    public boolean proceedPaymentStatus(PaymentOrder paymentOrder,
+//                                        String paymentId,
+//                                        String paymentLinkId) {
+//        if (PaymentStatus.PENDING.equals(paymentOrder.getStatus())) {
+//            markPaymentSuccessful(paymentOrder);
+//            return true;
+//        }
+//        return false;
+//    }
 
     @Override
     public void handleWebhook(String payload, String sigHeader) {
