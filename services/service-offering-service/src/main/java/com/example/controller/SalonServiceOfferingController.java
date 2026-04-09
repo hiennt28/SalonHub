@@ -20,32 +20,32 @@ public class SalonServiceOfferingController {
     private final SalonFeignClient salonFeignClient;
     private final CategoryFeignClient categoryFeignClient;
 
-    @PostMapping
-    public ResponseEntity<ServiceOffering> createServiceOffering(
-            @RequestBody ServiceOffering serviceOffering,
-            @RequestHeader(HttpHeaders.AUTHORIZATION) String jwtToken) {
+    // @PostMapping
+    // public ResponseEntity<ServiceOffering> createServiceOffering(
+    //         @RequestBody ServiceOffering serviceOffering,
+    //         @RequestHeader(HttpHeaders.AUTHORIZATION) String jwtToken) {
 
-        SalonDto salonDto = salonFeignClient.getSalonByOwnerAccessToken(jwtToken).getBody();
-        CategoryDto categoryDto = categoryFeignClient.getCategoryByIdAndSalon(
-                salonDto.getId(),
-                serviceOffering.getCategoryId()).getBody();
+    //     SalonDto salonDto = salonFeignClient.getSalonByOwnerAccessToken(jwtToken).getBody();
+    //     CategoryDto categoryDto = categoryFeignClient.getCategoryByIdAndSalon(
+    //             salonDto.getId(),
+    //             serviceOffering.getCategoryId()).getBody();
 
-        ServiceOffering createdServiceOffering = serviceOfferingService.createServiceOffering(salonDto, serviceOffering, categoryDto);
-        return new ResponseEntity<>(createdServiceOffering, HttpStatus.OK);
-    }
+    //     ServiceOffering createdServiceOffering = serviceOfferingService.createServiceOffering(salonDto, serviceOffering, categoryDto);
+    //     return new ResponseEntity<>(createdServiceOffering, HttpStatus.OK);
+    // }
 
-    @PutMapping("/{id}")
-    public ResponseEntity<ServiceOffering> updateServiceOffering(
-            @PathVariable("id") Long id,
-            @RequestBody ServiceOffering serviceOffering,
-            @RequestHeader(HttpHeaders.AUTHORIZATION) String jwtToken) {
+    // @PutMapping("/{id}")
+    // public ResponseEntity<ServiceOffering> updateServiceOffering(
+    //         @PathVariable("id") Long id,
+    //         @RequestBody ServiceOffering serviceOffering,
+    //         @RequestHeader(HttpHeaders.AUTHORIZATION) String jwtToken) {
 
-        SalonDto salonDto = salonFeignClient.getSalonByOwnerAccessToken(jwtToken).getBody();
+    //     SalonDto salonDto = salonFeignClient.getSalonByOwnerAccessToken(jwtToken).getBody();
 
-        ServiceOffering updatedServiceOffering = serviceOfferingService.updateServiceOffering(
-                id,
-                serviceOffering,
-                salonDto.getId());
-        return new ResponseEntity<>(updatedServiceOffering, HttpStatus.OK);
-    }
+    //     ServiceOffering updatedServiceOffering = serviceOfferingService.updateServiceOffering(
+    //             id,
+    //             serviceOffering,
+    //             salonDto.getId());
+    //     return new ResponseEntity<>(updatedServiceOffering, HttpStatus.OK);
+    // }
 }

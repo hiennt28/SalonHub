@@ -31,10 +31,10 @@ keycloak:
   admin-api: ${KEYCLOAK_BASE_URL:http://localhost:8080}/admin/realms/${KEYCLOAK_REALM:master}/users
   token-url: ${KEYCLOAK_BASE_URL:http://localhost:8080}/realms/${KEYCLOAK_REALM:master}/protocol/openid-connect/token
   client-id: ${KEYCLOAK_CLIENT_ID:salon-booking-client}
-  client-secret: ${KEYCLOAK_CLIENT_SECRET:B5gXV2AtQAs2CwBrNQaxP7OsH6bBRIAg}
+  client-secret: ${KEYCLOAK_CLIENT_SECRET:}
   grant-type: password
   scope: openid email profile
   username: ${KEYCLOAK_USERNAME:admin}
   password: ${KEYCLOAK_PASSWORD:admin}
-  client-db-id: ${KEYCLOAK_CLIENT_DB_ID:87679181-e81f-4a34-9180-e2b213b1563b}
+  client-db-id: ${KEYCLOAK_CLIENT_DB_ID:}
 

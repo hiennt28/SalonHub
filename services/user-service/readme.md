@@ -1,53 +1,46 @@
 # User Service
 
-> Dịch vụ quản lý danh tính, xác thực và hồ sơ người dùng cho hệ thống SalonHub.
+> Dịch vụ quản lý xác thực và hồ sơ người dùng cho hệ thống SalonHub.
 
-## Overview
+## Tổng quan
 
-Dịch vụ này chịu trách nhiệm đăng ký người dùng và quản lý dữ liệu hồ sơ.
+Service này phụ trách:
 
-- Sở hữu bảng `users` cục bộ trong PostgreSQL.
-- Tích hợp với Keycloak để xử lý đăng ký, đăng nhập, làm mới token và gán vai trò.
-- Lưu trữ và cung cấp thông tin hồ sơ người dùng như `fullName`, `email`, `phone` và `role`.
-- Cung cấp cả endpoint xác thực lẫn endpoint CRUD/hồ sơ cho frontend và các service khác.
+- Đăng ký và đăng nhập người dùng thông qua Keycloak
+- Làm mới access token
+- Hoàn tất hồ sơ sau social login
+- Cung cấp profile của người dùng hiện tại cho frontend và các service khác
 
-## Tech Stack
+## Công nghệ sử dụng
 
-| Component  | Choice |
-|------------|--------|
-| Language   | Java 21 |
-| Framework  | Spring Boot 3.5.3 |
-| Database   | PostgreSQL |
-| Auth       | Keycloak |
-| Discovery  | Eureka Client |
+| Thành phần | Lựa chọn |
+|-----------|----------|
+| Ngôn ngữ | Java 21 |
+| Framework | Spring Boot 3.5.3 |
+| Cơ sở dữ liệu | PostgreSQL |
+| Xác thực | Keycloak |
+| Discovery | Eureka Client |
 | Build Tool | Maven |
 
-## API Endpoints
+## Các API đang hoạt động
 
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| POST | `/auth/signup` | Đăng ký người dùng mới trên Keycloak và lưu hồ sơ ở database cục bộ |
-| POST | `/auth/login` | Xác thực bằng email/password và trả về access token cùng refresh token |
-| GET | `/auth/access-token/refresh-token/{refreshToken}` | Đổi refresh token lấy access token mới |
-| POST | `/auth/social/complete` | Hoàn thiện hồ sơ sau khi đăng nhập mạng xã hội và gán vai trò |
-| POST | `/api/users` | Tạo trực tiếp một bản ghi người dùng |
-| GET | `/api/users` | Lấy danh sách toàn bộ người dùng |
-| GET | `/api/users/{userId}` | Lấy thông tin người dùng theo id |
-| PUT | `/api/users/{userId}` | Cập nhật người dùng theo id |
-| DELETE | `/api/users/{userId}` | Xóa người dùng theo id |
-| GET | `/api/users/profile` | Lấy hồ sơ người dùng hiện tại từ Bearer token |
+| Method | Endpoint | Chức năng |
+|--------|----------|-----------|
+| POST | `/auth/signup` | Đăng ký người dùng mới và trả về token |
+| POST | `/auth/login` | Đăng nhập bằng email/password |
+| GET | `/auth/access-token/refresh-token/{refreshToken}` | Đổi refresh token để lấy access token mới |
+| POST | `/auth/social/complete` | Hoàn tất hồ sơ sau social login và gán role |
+| GET | `/api/users/profile` | Lấy hồ sơ hiện tại từ Bearer token |
 
-
-
-## Running Locally
+## Chạy cục bộ
 
 ### Yêu cầu trước khi chạy
 
 - Java 21
 - Maven Wrapper (`mvnw` / `mvnw.cmd`)
-- PostgreSQL đang chạy trên máy local
-- Keycloak đang chạy local hoặc có thể truy cập từ service
-- Eureka Server khả dụng tại `http://localhost:8761/eureka/` hoặc được cấu hình qua `EUREKA_SERVER`
+- PostgreSQL đang chạy local
+- Keycloak sẵn sàng tại local hoặc truy cập được từ service
+- Eureka Server sẵn sàng tại `http://localhost:8761/eureka/` hoặc được cấu hình qua `EUREKA_SERVER`
 
 ### Chạy bằng Maven
 
@@ -68,15 +61,12 @@ Mặc định service chạy ở cổng `5001`.
 ```bash
 cd services/user-service
 
-# Build file jar trước
 ./mvnw clean package -DskipTests
-
-# Build và chạy container
 docker build -t user-service .
 docker run --env-file .env -p 5001:5001 user-service
 ```
 
-## Project Structure
+## Cấu trúc thư mục
 
 ```text
 user-service/
@@ -86,37 +76,31 @@ user-service/
 `-- src/
     |-- main/
     |   |-- java/com/example/
-    |   |   |-- config/        # Cấu hình ứng dụng, nạp env, thuộc tính Keycloak
-    |   |   |-- controller/    # API xác thực và người dùng
-    |   |   |-- model/         # Entity JPA
-    |   |   |-- repository/    # Tầng truy cập dữ liệu
-    |   |   `-- service/       # Xử lý nghiệp vụ và tích hợp Keycloak
+    |   |   |-- config/
+    |   |   |-- controller/
+    |   |   |-- model/
+    |   |   |-- repository/
+    |   |   `-- service/
     |   `-- resources/
     |       `-- application.yaml
     `-- test/
         `-- java/com/example/
 ```
 
-## Environment Variables
+## Biến môi trường
 
-Ứng dụng sẽ nạp biến môi trường từ `.env` khi khởi động và cũng hỗ trợ ghi đè bằng Spring properties.
-
-| Variable | Description | Default |
-|----------|-------------|---------|
-| `EUREKA_SERVER` | Host của Eureka server dùng trong `defaultZone` | `localhost` |
+| Biến | Mô tả | Mặc định |
+|------|------|----------|
+| `EUREKA_SERVER` | Host của Eureka server | `localhost` |
 | `KEYCLOAK_BASE_URL` | Base URL của Keycloak | `http://localhost:8080` |
 | `KEYCLOAK_REALM` | Realm của Keycloak | `master` |
 | `KEYCLOAK_CLIENT_ID` | Client id dùng để lấy token | `salon-booking-client` |
-| `KEYCLOAK_CLIENT_SECRET` | Client secret của Keycloak | Khai báo trong `.env` hoặc ghi đè khi chạy |
-| `KEYCLOAK_USERNAME` | Tài khoản admin của Keycloak | `admin` |
-| `KEYCLOAK_PASSWORD` | Mật khẩu admin của Keycloak | Khai báo trong `.env` hoặc ghi đè khi chạy |
-| `KEYCLOAK_CLIENT_DB_ID` | Internal client id của Keycloak dùng để gán role | Phụ thuộc cấu hình Keycloak thực tế |
+| `KEYCLOAK_CLIENT_SECRET` | Client secret của Keycloak | để trống |
+| `KEYCLOAK_USERNAME` | Tài khoản admin Keycloak | `admin` |
+| `KEYCLOAK_PASSWORD` | Mật khẩu admin Keycloak | `admin` |
+| `KEYCLOAK_CLIENT_DB_ID` | Internal client id của Keycloak | để trống |
 
-
-
-## Testing
-
-Chạy test của service bằng Maven:
+## Kiểm thử
 
 ```bash
 cd services/user-service
@@ -127,5 +111,3 @@ mvnw.cmd test
 # macOS / Linux
 ./mvnw test
 ```
-
-

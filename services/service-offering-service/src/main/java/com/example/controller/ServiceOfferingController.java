@@ -24,13 +24,13 @@ public class ServiceOfferingController {
         return new ResponseEntity<>(serviceOfferings, HttpStatus.OK);
     }
 
-    @GetMapping("/{id}")
-    public ResponseEntity<ServiceOffering> getServiceOfferingById(
-            @PathVariable("id") Long id) {
+    // @GetMapping("/{id}")
+    // public ResponseEntity<ServiceOffering> getServiceOfferingById(
+    //         @PathVariable("id") Long id) {
 
-        ServiceOffering serviceOffering = serviceOfferingService.getServiceOfferingById(id);
-        return new ResponseEntity<>(serviceOffering, HttpStatus.OK);
-    }
+    //     ServiceOffering serviceOffering = serviceOfferingService.getServiceOfferingById(id);
+    //     return new ResponseEntity<>(serviceOffering, HttpStatus.OK);
+    // }
 
     @GetMapping("/list/{ids}")
     public ResponseEntity<Set<ServiceOffering>> getServiceOfferingsByIds(

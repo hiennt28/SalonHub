@@ -21,30 +21,30 @@ public class SalonController {
     private final SalonService salonService;
     private final UserFeignClient userFeignClient;
 
-    @PostMapping
-    public ResponseEntity<SalonDto> createSalon(
-            @RequestBody SalonDto salonDto,
-            @RequestHeader(HttpHeaders.AUTHORIZATION) String jwtToken) {
+    // @PostMapping
+    // public ResponseEntity<SalonDto> createSalon(
+    //         @RequestBody SalonDto salonDto,
+    //         @RequestHeader(HttpHeaders.AUTHORIZATION) String jwtToken) {
 
-        UserDto userDto = userFeignClient.getUserProfile(jwtToken).getBody();
-        Salon salon = salonService.createSalon(salonDto, userDto);
-        SalonDto createdSalonDto = SalonMapper.mapToSalonDto(salon);
+    //     UserDto userDto = userFeignClient.getUserProfile(jwtToken).getBody();
+    //     Salon salon = salonService.createSalon(salonDto, userDto);
+    //     SalonDto createdSalonDto = SalonMapper.mapToSalonDto(salon);
 
-        return new ResponseEntity<>(createdSalonDto, HttpStatus.OK);
-    }
+    //     return new ResponseEntity<>(createdSalonDto, HttpStatus.OK);
+    // }
 
-    @PatchMapping("/{salonId}")
-    public ResponseEntity<SalonDto> updateSalon(
-            @RequestBody SalonDto salonDto,
-            @PathVariable("salonId") Long salonId,
-            @RequestHeader(HttpHeaders.AUTHORIZATION) String jwtToken) {
+    // @PatchMapping("/{salonId}")
+    // public ResponseEntity<SalonDto> updateSalon(
+    //         @RequestBody SalonDto salonDto,
+    //         @PathVariable("salonId") Long salonId,
+    //         @RequestHeader(HttpHeaders.AUTHORIZATION) String jwtToken) {
 
-        UserDto userDto = userFeignClient.getUserProfile(jwtToken).getBody();
-        Salon salon = salonService.updateSalon(salonDto, userDto, salonId);
-        SalonDto updatedSalonDto = SalonMapper.mapToSalonDto(salon);
+    //     UserDto userDto = userFeignClient.getUserProfile(jwtToken).getBody();
+    //     Salon salon = salonService.updateSalon(salonDto, userDto, salonId);
+    //     SalonDto updatedSalonDto = SalonMapper.mapToSalonDto(salon);
 
-        return new ResponseEntity<>(updatedSalonDto, HttpStatus.OK);
-    }
+    //     return new ResponseEntity<>(updatedSalonDto, HttpStatus.OK);
+    // }
 
     @GetMapping
     public ResponseEntity<List<SalonDto>> getAllSalons() {
