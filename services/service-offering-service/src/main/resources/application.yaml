@@ -37,8 +37,4 @@ eureka:
     fetch-registry: true
     register-with-eureka: true
     service-url:
-<<<<<<< Updated upstream
       defaultZone: http://${EUREKA_HOST:localhost}:${EUREKA_PORT:8761}/eureka/
-=======
-      defaultZone: ${EUREKA_CLIENT_SERVICE_URL_DEFAULTZONE:http://localhost:8761/eureka/}
->>>>>>> Stashed changes

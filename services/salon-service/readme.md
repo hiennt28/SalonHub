@@ -2,7 +2,7 @@
 
 > Dịch vụ quản lý thông tin salon trong hệ thống SalonHub.
 
-## Tổng quan
+## Overview
 
 Service này phụ trách:
 
@@ -11,7 +11,7 @@ Service này phụ trách:
 - Cung cấp salon của chủ salon hiện tại dựa trên Bearer token
 - Tích hợp với `user-service` qua OpenFeign để xác định owner
 
-## Công nghệ sử dụng
+## Tech Stack
 
 | Thành phần | Lựa chọn |
 |-----------|----------|
@@ -22,7 +22,7 @@ Service này phụ trách:
 | Giao tiếp service | OpenFeign |
 | Build Tool | Maven |
 
-## Các API đang hoạt động
+## API Endpoints
 
 | Method | Endpoint | Chức năng |
 |--------|----------|-----------|
@@ -31,7 +31,9 @@ Service này phụ trách:
 | GET | `/api/salons/search?city={keyword}` | Tìm salon theo city |
 | GET | `/api/salons/owner` | Lấy salon của chủ salon hiện tại từ Bearer token |
 
-## Chạy cục bộ
+> Full API specification: [`docs/api-specs/salon-service.yaml`](../../docs/api-specs/notification-service.yaml)
+
+## Running Locally
 
 ### Yêu cầu trước khi chạy
 
@@ -65,7 +67,7 @@ docker build -t salon-service .
 docker run -e DB_HOST=host.docker.internal -e EUREKA_SERVER=host.docker.internal -p 5002:5002 salon-service
 ```
 
-## Cấu trúc thư mục
+## Project Structure
 
 ```text
 salon-service/
@@ -89,7 +91,7 @@ salon-service/
         `-- java/com/example/
 ```
 
-## Biến môi trường
+## Environment Variables
 
 | Biến | Mô tả | Mặc định |
 |------|------|----------|
@@ -98,14 +100,4 @@ salon-service/
 | `DB_PASSWORD` | Mật khẩu PostgreSQL | `123456` |
 | `EUREKA_SERVER` | Host của Eureka server | `localhost` |
 
-## Kiểm thử
 
-```bash
-cd services/salon-service
-
-# Windows
-mvnw.cmd test
-
-# macOS / Linux
-./mvnw test
-```

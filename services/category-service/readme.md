@@ -2,7 +2,7 @@
 
 > Dịch vụ quản lý category của từng salon trong hệ thống SalonHub.
 
-## Tổng quan
+## Overview
 
 Service này phụ trách:
 
@@ -11,7 +11,7 @@ Service này phụ trách:
 - Cung cấp chi tiết category theo id
 - Cung cấp endpoint nội bộ để kiểm tra category có thuộc một salon cụ thể hay không
 
-## Công nghệ sử dụng
+## Tech Stack
 
 | Thành phần | Lựa chọn |
 |-----------|----------|
@@ -22,7 +22,7 @@ Service này phụ trách:
 | Giao tiếp service | OpenFeign |
 | Build Tool | Maven |
 
-## Các API đang hoạt động
+## API Endpoints
 
 | Method | Endpoint | Chức năng |
 |--------|----------|-----------|
@@ -30,7 +30,7 @@ Service này phụ trách:
 | GET | `/api/categories/{categoryId}` | Lấy chi tiết category theo id |
 | GET | `/api/categories/salon-owner/salon/{salonId}/category/{categoryId}` | Lấy category theo `salonId` và `categoryId` |
 
-## Chạy cục bộ
+## Running Locally
 
 ### Yêu cầu trước khi chạy
 
@@ -63,7 +63,7 @@ docker build -t category-service .
 docker run -e SPRING_DATASOURCE_URL=jdbc:postgresql://host.docker.internal:5432/CategoryServiceDB -e EUREKA_CLIENT_SERVICE_URL_DEFAULTZONE=http://host.docker.internal:8761/eureka/ -p 5003:5003 category-service
 ```
 
-## Cấu trúc thư mục
+## Project Structure
 
 ```text
 category-service/
@@ -86,7 +86,7 @@ category-service/
         `-- java/com/example/
 ```
 
-## Biến môi trường
+## Environment Variables
 
 | Biến | Mô tả | Mặc định |
 |------|------|----------|
@@ -95,14 +95,4 @@ category-service/
 | `SPRING_DATASOURCE_PASSWORD` | Mật khẩu PostgreSQL | `123456` |
 | `EUREKA_CLIENT_SERVICE_URL_DEFAULTZONE` | URL của Eureka server | `http://localhost:8761/eureka/` |
 
-## Kiểm thử
 
-```bash
-cd services/category-service
-
-# Windows
-mvnw.cmd test
-
-# macOS / Linux
-./mvnw test
-```

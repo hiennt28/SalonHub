@@ -2,7 +2,7 @@
 
 > Dịch vụ quản lý xác thực và hồ sơ người dùng cho hệ thống SalonHub.
 
-## Tổng quan
+## Overview
 
 Service này phụ trách:
 
@@ -11,7 +11,7 @@ Service này phụ trách:
 - Hoàn tất hồ sơ sau social login
 - Cung cấp profile của người dùng hiện tại cho frontend và các service khác
 
-## Công nghệ sử dụng
+## Tech Stack
 
 | Thành phần | Lựa chọn |
 |-----------|----------|
@@ -22,7 +22,7 @@ Service này phụ trách:
 | Discovery | Eureka Client |
 | Build Tool | Maven |
 
-## Các API đang hoạt động
+## API Endpoints
 
 | Method | Endpoint | Chức năng |
 |--------|----------|-----------|
@@ -31,6 +31,8 @@ Service này phụ trách:
 | GET | `/auth/access-token/refresh-token/{refreshToken}` | Đổi refresh token để lấy access token mới |
 | POST | `/auth/social/complete` | Hoàn tất hồ sơ sau social login và gán role |
 | GET | `/api/users/profile` | Lấy hồ sơ hiện tại từ Bearer token |
+
+> Full API specification: [`docs/api-specs/user-service.yaml`](../../docs/api-specs/notification-service.yaml)
 
 ## Chạy cục bộ
 
@@ -66,7 +68,7 @@ docker build -t user-service .
 docker run --env-file .env -p 5001:5001 user-service
 ```
 
-## Cấu trúc thư mục
+## Project Structure
 
 ```text
 user-service/
@@ -87,7 +89,7 @@ user-service/
         `-- java/com/example/
 ```
 
-## Biến môi trường
+## Environment Variables
 
 | Biến | Mô tả | Mặc định |
 |------|------|----------|
@@ -100,14 +102,4 @@ user-service/
 | `KEYCLOAK_PASSWORD` | Mật khẩu admin Keycloak | `admin` |
 | `KEYCLOAK_CLIENT_DB_ID` | Internal client id của Keycloak | để trống |
 
-## Kiểm thử
 
-```bash
-cd services/user-service
-
-# Windows
-mvnw.cmd test
-
-# macOS / Linux
-./mvnw test
-```

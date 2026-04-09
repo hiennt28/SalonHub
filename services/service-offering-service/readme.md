@@ -2,7 +2,7 @@
 
 > Dịch vụ quản lý các dịch vụ cụ thể mà salon đang cung cấp.
 
-## Tổng quan
+## Overview
 
 Service này phụ trách:
 
@@ -29,7 +29,10 @@ Service này phụ trách:
 | GET | `/api/service-offering/salon/{salonId}` | Lấy toàn bộ service offering của một salon, có thể lọc thêm theo `categoryId` |
 | GET | `/api/service-offering/list/{ids}` | Lấy nhiều service offering theo danh sách id |
 
-## Chạy cục bộ
+> Full API specification: [`docs/api-specs/notification-service.yaml`](../../docs/api-specs/service-offering-service.yaml)
+
+
+## Running Locally
 
 ### Yêu cầu trước khi chạy
 
@@ -62,7 +65,7 @@ docker build -t service-offering-service .
 docker run -e SPRING_DATASOURCE_URL=jdbc:postgresql://host.docker.internal:5432/ServiceOfferingServiceDB -e EUREKA_CLIENT_SERVICE_URL_DEFAULTZONE=http://host.docker.internal:8761/eureka/ -p 5004:5004 service-offering-service
 ```
 
-## Cấu trúc thư mục
+## Project Structure
 
 ```text
 service-offering-service/
@@ -84,7 +87,7 @@ service-offering-service/
         `-- java/com/example/
 ```
 
-## Biến môi trường
+## Environment Variables
 
 | Biến | Mô tả | Mặc định |
 |------|------|----------|
@@ -93,14 +96,4 @@ service-offering-service/
 | `SPRING_DATASOURCE_PASSWORD` | Mật khẩu PostgreSQL | `123456` |
 | `EUREKA_CLIENT_SERVICE_URL_DEFAULTZONE` | URL của Eureka server | `http://localhost:8761/eureka/` |
 
-## Kiểm thử
 
-```bash
-cd services/service-offering-service
-
-# Windows
-mvnw.cmd test
-
-# macOS / Linux
-./mvnw test
-```
