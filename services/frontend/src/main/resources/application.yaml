@@ -1,27 +1,41 @@
 server:
   port: 3000
+  # Giới hạn thời gian chờ để tối ưu hiệu suất
+  netty:
+    connection-timeout: 5000
 
 spring:
   application:
     name: frontend
-  # Cấu hình để Spring phục vụ các file tĩnh trong thư mục /static
+  
+  # Cấu hình phục vụ file tĩnh
   web:
     resources:
       static-locations: classpath:/static/
+      # Tự động cache file tĩnh để trình duyệt tải nhanh hơn
+      cache:
+        period: 3600 
 
+  # Vô hiệu hóa hoàn toàn các tính năng liên quan đến Eureka
+  cloud:
+    discovery:
+      enabled: false
+
+# Cấu hình Eureka Client (Tắt đăng ký và tải danh sách)
 eureka:
-  instance:
-    # Ưu tiên dùng IP để các service khác và Eureka dễ nhận diện trong Docker
-    prefer-ip-address: true
-    instance-id: ${spring.application.name}:${server.port}
   client:
-    register-with-eureka: true
-    fetch-registry: true
-    service-url:
-      # Nếu chạy máy cá nhân thì dùng localhost, khi lên Docker sẽ dùng tên service Eureka
-      defaultZone: http://${EUREKA_SERVER_HOST:localhost}:8761/eureka/
+    enabled: false
+    register-with-eureka: false
+    fetch-registry: false
 
-# Cấu hình log để bạn dễ theo dõi khi gọi API bị lỗi
+# Cấu hình Logging
 logging:
   level:
+    root: INFO
     org.springframework.web: INFO
+    # Tắt các log không cần thiết của Netflix/Eureka nếu còn sót lại
+    com.netflix.discovery: 'OFF'
+
+# Các cấu hình tùy chỉnh khác (nếu cần dùng trong code Java)
+app:
+  api-gateway-url: ${API_GATEWAY_HOST:http://localhost:5000}

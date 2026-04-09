@@ -13,15 +13,13 @@ Hệ thống quản lý đặt lịch làm đẹp trực tuyến được xây d
 
 ## Business Process
 
-*(Summarize the business process being automated — domain, actors, scope)*
-Quy trình nghiệp vụ (Business Process)
-Hệ thống tự động hóa quy trình đặt lịch tại Salon:
+Quy trình nghiệp vụ (Business Process) của hệ thống tự động hóa quy trình đặt lịch tại Salon:
 
-Khách hàng: Tìm kiếm dịch vụ, chọn khung giờ trống, thực hiện đặt lịch và thanh toán trực tuyến qua Stripe. Nhận thông báo xác nhận ngay lập tức.
+Khách hàng: Đăng nhập, tìm salon, tìm dịch vụ, chọn khung giờ trống, thực hiện đặt lịch và thanh toán trực tuyến qua Stripe. Nhận thông báo xác nhận ngay lập tức.
 
-Chủ Salon: Quản lý danh sách lịch hẹn, theo dõi trạng thái thanh toán và xem báo cáo doanh thu theo thời gian thực.
+Chủ Salon: Quản lý danh sách lịch hẹn, theo dõi trạng thái thanh toán
 
-Phạm vi: Xử lý từ khâu xác thực tài khoản sau đó user chọn dịch vụ, thanh toán (payment gateway) rồi gửi thông báo (notification).
+Phạm vi: Xử lý từ khâu xác thực tài khoản sau đó khách hàng thực hiện đặt lịch, thanh toán rồi nhận về thông báo.
 
 ---
 
@@ -55,7 +53,7 @@ graph TD
     end
     
     %% Giao tiếp Gateway
-    GW --> US & SL & CT & SO & BK & PM
+    GW --> US & SL & CT & SO & BK & PM & NT
 
     %% Cơ sở dữ liệu và hạ tầng bổ trợ
     subgraph "Cơ sở hạ tầng & Lưu trữ"
@@ -78,14 +76,18 @@ graph TD
     end
 
     %% Luồng giao tiếp nội bộ (Inter-service Communication)
-    BK -- "Feign Client" --> US & SL & SO
+    BK -- "Feign Client" --> US & SL & CT & SO & PM
     SO -- "Feign Client" --> CT
     
     %% Luồng sự kiện (Event-driven)
-    BK -- "Publish Events" --> RMQ
-    RMQ -- "Payment Queue" --> PM
-    RMQ -- "Notify Queue" --> NT
-    PM -- "Refund/Success Event" --> RMQ
+    BK -- "gửi thông tin booking lên rabbitMQ qua topic payment-queue và notification-queue" --> RMQ
+    RMQ -- "trả dữ liệu cho những bên đăng kí topic payment-queue" --> PM
+    PM -- "tạo link thanh toán rồi gửi lên payment-link-queue" --> RMQ
+    RMQ -- "trả về dữ liệu cho ai đăng kí payment-link-queue" --> BK
+    BK -- "lưu trữ dữ liệu rồi gửi link thanh toán lên frontend" --> FE
+    PM -- "gửi thông tin booking lên rabbitMQ qua topic booking-queue và thông báo lên notification-queue --> RMQ
+    RMQ -- "trả dữ liệu về cho những bên đăng kí topic notification-queue" --> NT
+    NT -- "đưa ra thông báo cho user" --> FE
 
     %% Ghi chú các công nghệ chính trên sơ đồ
     style KC fill:#f9f,stroke:#333,stroke-width:2px
@@ -103,11 +105,11 @@ graph TD
 |**category-service**|Quản lý các danh mục ở salon|"Spring Boot, PostgreSQL"|5003|
 |**service-offering-service**|Quản lý các dịch vụ ở salon|"Spring Boot, PostgreSQL"|5004|
 |**booking-service**|Quản lý đặt lịch|"Spring Boot, PostgreSQL, RabbitMQ"|5005|
-|**payment-service**|Thanh toán Stripe & Refund|"Spring Boot, Stripe API, RabbitMQ"|5006|
-|**notification-service**|Thông báo & WebSocket|"Spring Boot, RabbitMQ"|5007|
+|**payment-service**|Thanh toán Stripe & Refund|"Spring Boot, Stripe API, PostgreSQL, RabbitMQ"|5006|
+|**notification-service**|Thông báo & WebSocket|"Spring Boot, PostgreSQL RabbitMQ"|5007|
 |**serverRegistry**|Đăng ký & Phát hiện dịch vụ|Spring Cloud Eureka|8761|
 
-> Full documentation: [`docs/architecture.md`](docs/architecture.md) · [`docs/analysis-and-design-ddd.md`](docs/analysis-and-design-ddd.md)
+> Full documentation: [`docs/architecture.md`](docs/architecture.md) · [`docs/analysis-and-design-ddd.md`](docs/analysis-and-design.md)
 
 ---
 
@@ -115,8 +117,7 @@ graph TD
 
 ```bash
 # Clone and initialize
-git clone <your-repo-url>
-cd <project-folder>
+git clone https://github.com/jnp2018/mid-project-805637289.git
 cp .env.example .env
 
 # Build and run
@@ -126,18 +127,28 @@ docker compose up --build
 ### Verify
 
 ```bash
-curl http://localhost:8761          # Eureka Dashboard (Xem các service đã đăng ký chưa)
+curl http://localhost:8761           # Eureka Dashboard (Xem các service đã đăng ký chưa)
 curl http://localhost:5000/health    # API Gateway Health
-curl http://localhost:5005/health    # Booking Service Health
+curl http://localhost:5001/health    # user service health
+curl http://localhost:5002/health    # salon service health   
+curl http://localhost:5003/health    # category service health
+curl http://localhost:5004/health    # service offering service health
+curl http://localhost:5005/health    # booking Service Health
+curl http://localhost:5006/health    # payment service health
+curl http://localhost:5007/health    # notification service health
 ```
 
 ---
 
 ## API Documentation
 
-- [Service A — OpenAPI Spec](docs/api-specs/service-a.yaml)
-- [Service B — OpenAPI Spec](docs/api-specs/service-b.yaml)
-
+- [User Service — OpenAPI Spec](docs/api-specs/user-service.yaml)
+- [Salon Service — OpenAPI Spec](docs/api-specs/salon-service.yaml)
+- [Category Service — OpenAPI Spec](docs/api-specs/category-service.yaml)
+- [Service offering Service — OpenAPI Spec](docs/api-specs/service-offering-service.yaml)
+- [Booking Service — OpenAPI Spec](docs/api-specs/booking-service.yaml)
+- [Payment Service — OpenAPI Spec](docs/api-specs/payment-service.yaml)
+- [Notification Service — OpenAPI Spec](docs/api-specs/notification-service.yaml)
 ---
 
 ## License
