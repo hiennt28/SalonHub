@@ -61,6 +61,12 @@
                     : `${API_GATEWAY}/api/salons`;
 
                 const res = await fetch(url);
+                // KIỂM TRA CIRCUIT BREAKER (503 Service Unavailable)
+                if (res.status === 503) {
+                    const fallbackData = await res.json();
+                    throw new Error(fallbackData.message || "Dịch vụ Salon đang tạm nghỉ.");
+                }
+                
                 if (!res.ok) {
                     throw new Error("Không tải được danh sách salon.");
                 }
@@ -98,7 +104,19 @@
                 });
             } catch (error) {
                 loader.style.display = "none";
-                grid.innerHTML = `<div class="col-12 text-center text-danger">${error.message || "Lỗi kết nối đến hệ thống."}</div>`;
+                // Hiển thị thông báo lỗi từ FallbackController lên màn hình
+                grid.innerHTML = `
+                    <div class="col-12 text-center py-5">
+                        <div class="alert alert-warning d-inline-block shadow-sm">
+                            <i class="bi bi-exclamation-triangle-fill me-2"></i>
+                            ${error.message}
+                        </div>
+                    </div>`;
+                
+                /* Nếu có thư viện SalonHubNotify, hãy gọi nó luôn
+                if (typeof SalonHubNotify !== 'undefined') {
+                    SalonHubNotify.show(error.message, "error", 5000);
+                }*/
             }
         }
 

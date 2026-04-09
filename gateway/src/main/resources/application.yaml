@@ -35,41 +35,72 @@ spring:
           uri: lb://booking-service
           predicates:
             - Path=/api/bookings/**
+          filters:
+            - name: CircuitBreaker
+              args:
+                name: bookingCircuitBreaker
+                fallbackUri: forward:/fallback/booking-service
 
         - id: payment-service
           uri: lb://payment-service
           predicates:
             - Path=/api/payments/**
+          filters:
+            - name: CircuitBreaker
+              args:
+                name: paymentCircuitBreaker
+                fallbackUri: forward:/fallback/payment-service
 
         - id: category-service
           uri: lb://category-service
           predicates:
             - Path=/api/categories/**
+          filters:
+            - name: CircuitBreaker
+              args:
+                name: categoryCircuitBreaker
+                fallbackUri: forward:/fallback/category-service
 
         - id: salon-service
           uri: lb://salon-service
           predicates:
             - Path=/salons/**,/api/salons/**,/api/admin/salons/**
+          filters:
+            - name: CircuitBreaker
+              args:
+                name: salonCircuitBreaker
+                fallbackUri: forward:/fallback/salon-service
 
         - id: service-offering-service
           uri: lb://service-offering-service
           predicates:
             - Path=/api/service-offering/**,/api/service-offering/salon-owner/**
+          filters:
+            - name: CircuitBreaker
+              args:
+                name: serviceCircuitBreaker
+                fallbackUri: forward:/fallback/service-offering-service
 
         - id: user-service
           uri: lb://user-service
           predicates:
             - Path=/auth/**,/api/admin/users/**,/api/users/**,/users/**
+          filters:
+            - name: CircuitBreaker
+              args:
+                name: userCircuitBreaker
+                fallbackUri: forward:/fallback/user-service
 
         - id: notification-service
           uri: lb://notification-service
           predicates:
             - Path=/api/notifications/**,/api/notifications/salon-owner/**,/ws/**
+          filters:
+            - name: CircuitBreaker
+              args:
+                name: notificationCircuitBreaker
+                fallbackUri: forward:/fallback/notification-service
 
-        - id: review-service
-          uri: lb://review-service
-          predicates:
-            - Path=/api/reviews/**
 
   security:
     oauth2:
@@ -93,3 +124,46 @@ eureka:
     service-url:
       # Đã chốt cổng 8761
       defaultZone: http://${EUREKA_HOST:localhost}:${EUREKA_PORT:8761}/eureka/
+      
+logging:
+  level:
+    io.github.resilience4j: DEBUG
+    org.springframework.cloud.gateway: TRACE
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: "*" # Mở hết tất cả các cổng để kiểm tra (health, info, circuitbreakers...)
+  endpoint:
+    health:
+      show-details: always
+  health:
+    circuitbreakers:
+      enabled: true
+
+resilience4j:
+  circuitbreaker:
+    configs:
+      default:
+        slidingWindowSize: 2            # Theo dõi 2 request gần nhất
+        failureRateThreshold: 50           # Nếu > 50% request lỗi thì ngắt
+        waitDurationInOpenState: 15000ms    # Ngắt trong 15 giây
+        permittedNumberOfCallsInHalfOpenState: 3
+    instances:
+      bookingCircuitBreaker:
+        baseConfig: default
+      userCircuitBreaker:
+        baseConfig: default
+      salonCircuitBreaker:
+        baseConfig: default
+      paymentCircuitBreaker:
+        baseConfig: default
+      notificationCircuitBreaker:
+        baseConfig: default
+      serviceCircuitBreaker:
+        baseConfig: default
+      categoryCircuitBreaker:
+        baseConfig: default
+        
+        
