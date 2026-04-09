@@ -32,40 +32,17 @@ Service này phụ trách:
 | POST | `/auth/social/complete` | Hoàn tất hồ sơ sau social login và gán role |
 | GET | `/api/users/profile` | Lấy hồ sơ hiện tại từ Bearer token |
 
-> Full API specification: [`docs/api-specs/user-service.yaml`](../../docs/api-specs/notification-service.yaml)
+> Full API specification: [`docs/api-specs/user-service.yaml`](../../docs/api-specs/user-service.yaml)
 
 ## Chạy cục bộ
 
-### Yêu cầu trước khi chạy
-
-- Java 21
-- Maven Wrapper (`mvnw` / `mvnw.cmd`)
-- PostgreSQL đang chạy local
-- Keycloak sẵn sàng tại local hoặc truy cập được từ service
-- Eureka Server sẵn sàng tại `http://localhost:8761/eureka/` hoặc được cấu hình qua `EUREKA_SERVER`
-
-### Chạy bằng Maven
-
 ```bash
-cd services/user-service
-
-# Windows
-mvnw.cmd spring-boot:run
-
-# macOS / Linux
-./mvnw spring-boot:run
-```
-
-Mặc định service chạy ở cổng `5001`.
-
-### Chạy bằng Docker
-
-```bash
-cd services/user-service
-
-./mvnw clean package -DskipTests
-docker build -t user-service .
-docker run --env-file .env -p 5001:5001 user-service
+# From project root
+# Chạy từ thư mục gốc của dự án
+docker compose up user-service --build
+# Or run standalone (adapt to your stack)
+cd user-service/
+mvn spring-boot:run
 ```
 
 ## Project Structure
