@@ -11,7 +11,7 @@ Service này phụ trách:
 - Hỗ trợ lọc theo `categoryId`
 - Cung cấp endpoint lấy nhiều service offering theo danh sách id cho các service khác như booking/payment
 
-## Công nghệ sử dụng
+## Tech Stack
 
 | Component | Choice |
 |-----------|----------|
@@ -22,7 +22,7 @@ Service này phụ trách:
 | Giao tiếp service | OpenFeign |
 | Build Tool | Maven |
 
-## Các API đang hoạt động
+## API Endpoints
 
 | Method | Endpoint | Chức năng |
 |--------|----------|-----------|
