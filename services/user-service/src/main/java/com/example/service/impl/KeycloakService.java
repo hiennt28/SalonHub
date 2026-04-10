@@ -3,6 +3,7 @@ package com.example.service.impl;
 import com.example.config.KeycloakProperties;
 import com.example.domain.UserRole;
 import com.example.exception.KeycloakException;
+import com.example.payload.dto.KeycloakClientDto;
 import com.example.mapper.UserMapper;
 import com.example.payload.dto.KeycloakRoleDto;
 import com.example.payload.dto.KeycloakUserDto;
@@ -15,6 +16,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.*;
 import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
 import org.springframework.web.client.HttpClientErrorException;
@@ -71,9 +73,10 @@ public class KeycloakService {
             log.info("Tạo user Keycloak thành công: {}", signupDto.getEmail());
 
             // Gán role cho user vừa tạo
+            String clientDbId = resolveClientDbId(accessToken);
             KeycloakUserDto createdUser = fetchFirstUserByUsername(signupDto.getEmail(), accessToken);
-            KeycloakRoleDto role = getRoleByName(keycloakProperties.getClientDbId(), accessToken, signupDto.getRole());
-            assignRoleToUser(createdUser.getId(), keycloakProperties.getClientDbId(), List.of(role), accessToken);
+            KeycloakRoleDto role = getRoleByName(clientDbId, accessToken, signupDto.getRole());
+            assignRoleToUser(createdUser.getId(), clientDbId, List.of(role), accessToken);
 
         } catch (HttpClientErrorException ex) {
             // Keycloak trả 409 khi email/username đã tồn tại
@@ -101,8 +104,11 @@ public class KeycloakService {
         MultiValueMap<String, String> body = new LinkedMultiValueMap<>();
         body.add("grant_type", grantType);
         body.add("client_id", keycloakProperties.getClientId());
-        body.add("client_secret", keycloakProperties.getClientSecret());
         body.add("scope", keycloakProperties.getScope());
+
+        if (StringUtils.hasText(keycloakProperties.getClientSecret())) {
+            body.add("client_secret", keycloakProperties.getClientSecret());
+        }
 
         if (username != null) body.add("username", username);
         if (password != null) body.add("password", password);
@@ -257,8 +263,37 @@ public class KeycloakService {
             keycloakUser = fetchFirstUserByEmail(usernameOrEmail, accessToken);
         }
 
-        KeycloakRoleDto roleDto = getRoleByName(keycloakProperties.getClientDbId(), accessToken, role);
-        assignRoleToUser(keycloakUser.getId(), keycloakProperties.getClientDbId(), List.of(roleDto), accessToken);
+        String clientDbId = resolveClientDbId(accessToken);
+        KeycloakRoleDto roleDto = getRoleByName(clientDbId, accessToken, role);
+        assignRoleToUser(keycloakUser.getId(), clientDbId, List.of(roleDto), accessToken);
+    }
+
+    private String resolveClientDbId(String token) {
+        String url = keycloakProperties.getBaseUrl()
+            + "/admin/realms/" + keycloakProperties.getRealm()
+            + "/clients?clientId=" + keycloakProperties.getClientId();
+
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_JSON);
+        headers.setBearerAuth(token);
+
+        RequestEntity<Void> request = new RequestEntity<>(
+            headers, HttpMethod.GET, URI.create(url));
+
+        ResponseEntity<KeycloakClientDto[]> response = restTemplate.exchange(request, KeycloakClientDto[].class);
+        KeycloakClientDto[] clients = response.getBody();
+
+        if (clients != null) {
+            for (KeycloakClientDto client : clients) {
+                if (client != null && keycloakProperties.getClientId().equals(client.getClientId())) {
+                    return client.getId();
+                }
+            }
+        }
+
+        throw new KeycloakException(
+            "Khong tim thay client '" + keycloakProperties.getClientId() + "' tren Keycloak.",
+            HttpStatus.NOT_FOUND);
     }
 
     public void assignRoleToUser(String userId, String clientId,

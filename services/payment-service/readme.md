@@ -33,7 +33,6 @@ Tính năng chính:
 |--------|---------------|----------------------|
 |POST|/api/payments/create|Khởi tạo link thanh toán Stripe cho một Booking.|
 |GET|/api/payments/{id}|Lấy thông tin chi tiết đơn hàng thanh toán.|
-|PATCH|/api/payments/proceed|Cập nhật trạng thái xử lý thanh toán thủ công.|
 |POST|/api/payments/webhook|"Tiếp nhận sự kiện tự động từ Stripe (Payment Success, etc)."|
 |POST|/api/payments/refund/{id}|Xử lý hoàn tiền cho một mã đặt lịch cụ thể.|
 
@@ -61,7 +60,7 @@ payment-service/
 ├── src/main/java/com/salon/payment/
 │   ├── config/             # Cấu hình RabbitMQ
 │   ├── controller/         # REST Controllers xử lý Checkout, Webhook và Refund
-│   ├── domain/             # Các thực thể JPA 
+│   ├── domain/             # Bao gồm các thực thể dữ liệu dạng enum
 │   ├── event/              # Định nghĩa các sự kiện thanh toán để trao đổi giữa các service
 │   ├── mapper/             # Chuyển đổi giữa Entity và DTO (PaymentMapper)
 │   ├── message/            # Xử lý Logic nhận/gửi tin nhắn qua RabbitMQ

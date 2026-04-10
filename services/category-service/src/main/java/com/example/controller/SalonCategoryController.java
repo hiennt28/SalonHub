@@ -17,26 +17,26 @@ public class SalonCategoryController {
     private final CategoryService categoryService;
     private final SalonFeignClient salonFeignClient;
 
-    @PostMapping
-    public ResponseEntity<Category> createCategory(
-            @RequestBody Category category,
-            @RequestHeader(HttpHeaders.AUTHORIZATION) String jwtToken) {
+    // @PostMapping
+    // public ResponseEntity<Category> createCategory(
+    //         @RequestBody Category category,
+    //         @RequestHeader(HttpHeaders.AUTHORIZATION) String jwtToken) {
 
-        SalonDto salonDto = salonFeignClient.getSalonByOwnerAccessToken(jwtToken).getBody();
-        Category createdCategory = categoryService.saveCategory(category, salonDto);
-        return new ResponseEntity<>(createdCategory, HttpStatus.OK);
-    }
+    //     SalonDto salonDto = salonFeignClient.getSalonByOwnerAccessToken(jwtToken).getBody();
+    //     Category createdCategory = categoryService.saveCategory(category, salonDto);
+    //     return new ResponseEntity<>(createdCategory, HttpStatus.OK);
+    // }
 
-    @DeleteMapping("/{categoryId}")
-    public ResponseEntity<String> deleteCategory(
-            @PathVariable("categoryId") Long categoryId,
-            @RequestHeader(HttpHeaders.AUTHORIZATION) String jwtToken) {
+    // @DeleteMapping("/{categoryId}")
+    // public ResponseEntity<String> deleteCategory(
+    //         @PathVariable("categoryId") Long categoryId,
+    //         @RequestHeader(HttpHeaders.AUTHORIZATION) String jwtToken) {
 
-        SalonDto salonDto = salonFeignClient.getSalonByOwnerAccessToken(jwtToken).getBody();
+    //     SalonDto salonDto = salonFeignClient.getSalonByOwnerAccessToken(jwtToken).getBody();
 
-        categoryService.deleteCategoryById(categoryId, salonDto.getId());
-        return new ResponseEntity<>("Category Deleted!", HttpStatus.ACCEPTED);
-    }
+    //     categoryService.deleteCategoryById(categoryId, salonDto.getId());
+    //     return new ResponseEntity<>("Category Deleted!", HttpStatus.ACCEPTED);
+    // }
 
     @GetMapping("/salon/{salonId}/category/{categoryId}")
     public ResponseEntity<Category> getCategoryByIdAndSalon(

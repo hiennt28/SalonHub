@@ -246,6 +246,39 @@ Service Contract specification for each service. Full OpenAPI specs:
 |          |        |            |                |
 
 
+**User service:**
+
+| Endpoint | Method | Media Type | Response Codes |
+|----------|--------|------------|----------------|
+|/auth/signup|POST|application/json|200, 400, 409, 500|
+|/auth/login|POST|application/json|200, 400, 401, 500|
+|/auth/access-token/refresh-token/{refreshToken}|GET|application/json|200, 401, 500|
+|/api/users/profile|GET|application/json|200, 401, 404, 500|
+
+**Salon service:**
+
+| Endpoint | Method | Media Type | Response Codes |
+|----------|--------|------------|----------------|
+|/api/salons|GET|application/json|200, 500|
+|/api/salons/{salonId}|GET|application/json|200, 404, 500|
+|/api/salons/search|GET|application/json|200, 500|
+|/api/salons/owner|GET|application/json|200, 401, 404, 500|
+
+**Category service:**
+
+| Endpoint | Method | Media Type | Response Codes |
+|----------|--------|------------|----------------|
+|/api/categories/salon/{salonId}|GET|application/json|200, 500|
+|/api/categories/{categoryId}|GET|application/json|200, 404, 500|
+|/api/categories/salon-owner/salon/{salonId}/category/{categoryId}|GET|application/json|200, 404, 500|
+
+**Service offering service:**
+
+| Endpoint | Method | Media Type | Response Codes |
+|----------|--------|------------|----------------|
+|/api/service-offering/salon/{salonId}|GET|application/json|200, 500|
+|/api/service-offering/list/{ids}|GET|application/json|200, 500|
+
 **Notification service:**
 
 | Endpoint | Method | Media Type | Response Codes |
@@ -303,52 +336,65 @@ flowchart TD
     B -->|Invalid| D[Return 4xx Error]
     C --> E[Return Response]
 ```
-Luồng xử lý nội bộ của từng service.
+
 
 **User service:**
 
 ```mermaid
 flowchart TD
-    Start[Nhận yêu cầu] --> Route{Nhóm API}
+    Req[Client Request] --> Action{Request Type?}
+    Action -->|Signup| CreateKC[Create user in Keycloak]
+    Action -->|Login| LoginKC[Get token from Keycloak]
+    Action -->|Refresh Token| RefreshKC[Refresh token in Keycloak]
+    Action -->|Profile| Verify[Verify Bearer Token]
+    CreateKC --> Save[(Save Local User DB)]
+    LoginKC --> Find[(Find Local User Role)]
+    Verify --> FindProfile[(Find Local User by Email)]
+    Save --> AuthRes[Return Auth Response]
+    Find --> AuthRes
+    RefreshKC --> AuthRes
+    FindProfile --> UserRes[Return User Profile]
+```
 
-    Route -->|Đăng ký| SU1[Chuẩn hóa email]
-    SU1 --> SU2[Tạo user trong Keycloak]
-    SU2 --> SU3[Gán role trong Keycloak]
-    SU3 --> SU4[Lưu hồ sơ user local]
-    SU4 --> SU5[Lấy access token và refresh token]
-    SU5 --> SU6[Trả về AuthApiResponse]
 
-    Route -->|Đăng nhập| LI1[Chuẩn hóa email]
-    LI1 --> LI2[Xác thực thông tin qua Keycloak]
-    LI2 --> LI3[Tìm user local theo email]
-    LI3 --> LI4[Gắn role local]
-    LI4 --> LI5[Trả về AuthApiResponse]
+**Salon service:**
 
-    Route -->|Làm mới token| RF1[Gửi refresh token tới Keycloak]
-    RF1 --> RF2[Trả về AuthApiResponse]
+```mermaid
+flowchart TD
+    Req[Client Request] --> Type{Query Type?}
+    Type -->|All / Detail / Search| DB[(Salon DB)]
+    Type -->|Owner Salon| User[User Service: Get Profile]
+    User --> DB
+    DB --> Found{Found?}
+    Found -->|Yes| Res[Return Salon Response]
+    Found -->|No| Err[Return 404 Error]
+```
 
-    Route -->|Hoàn thiện hồ sơ social| SC1[Xác thực JWT qua userinfo]
-    SC1 --> SC2[Tìm hoặc tạo social user local]
-    SC2 --> SC3[Cập nhật fullName phone role]
-    SC3 --> SC4[Lưu hồ sơ vào PostgreSQL]
-    SC4 --> SC5[Gán role cho user Keycloak]
-    SC5 --> SC6[Trả về UserApiResponse]
+**Category service:**
 
-    Route -->|Profile API| PR1[Xác thực JWT qua userinfo]
-    PR1 --> PR2[Lấy email từ token]
-    PR2 --> PR3[Tìm hồ sơ user local]
-    PR3 --> PR4[Trả về User entity]
+```mermaid
+flowchart TD
+    Req[Client Request] --> Type{Lookup Type?}
+    Type -->|By Salon| SalonCats[(Find by salonId)]
+    Type -->|By ID| Cat[(Find by categoryId)]
+    Type -->|By Salon and Category| Match[(Find by salonId + categoryId)]
+    SalonCats --> Res[Return Categories]
+    Cat --> Res
+    Match --> Res
+```
 
-    Route -->|User CRUD API| CRUD1[Validate request body]
-    CRUD1 --> CRUD2[Đọc ghi UserRepository]
-    CRUD2 --> CRUD3[Trả về entity hoặc thông báo]
+**Service offering service:**
 
-    SU2 -. error .-> EH[GlobalExceptionHandler]
-    LI2 -. error .-> EH
-    RF1 -. error .-> EH
-    SC1 -. error .-> EH
-    PR3 -. error .-> EH
-    CRUD2 -. error .-> EH
+```mermaid
+flowchart TD
+    Req[Client Request] --> Type{Lookup Type?}
+    Type -->|By Salon| SalonSvc[(Find by salonId)]
+    Type -->|By IDs| IdSvc[(Find all by ids)]
+    SalonSvc --> Filter{categoryId?}
+    Filter -->|Yes| Apply[Filter by category]
+    Filter -->|No| Res[Return Service Offerings]
+    Apply --> Res
+    IdSvc --> Res
 ```
 
 
