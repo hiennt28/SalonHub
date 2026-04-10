@@ -246,6 +246,39 @@ Service Contract specification for each service. Full OpenAPI specs:
 |          |        |            |                |
 
 
+**User service:**
+
+| Endpoint | Method | Media Type | Response Codes |
+|----------|--------|------------|----------------|
+|/auth/signup|POST|application/json|200, 400, 409, 500|
+|/auth/login|POST|application/json|200, 400, 401, 500|
+|/auth/access-token/refresh-token/{refreshToken}|GET|application/json|200, 401, 500|
+|/api/users/profile|GET|application/json|200, 401, 404, 500|
+
+**Salon service:**
+
+| Endpoint | Method | Media Type | Response Codes |
+|----------|--------|------------|----------------|
+|/api/salons|GET|application/json|200, 500|
+|/api/salons/{salonId}|GET|application/json|200, 404, 500|
+|/api/salons/search|GET|application/json|200, 500|
+|/api/salons/owner|GET|application/json|200, 401, 404, 500|
+
+**Category service:**
+
+| Endpoint | Method | Media Type | Response Codes |
+|----------|--------|------------|----------------|
+|/api/categories/salon/{salonId}|GET|application/json|200, 500|
+|/api/categories/{categoryId}|GET|application/json|200, 404, 500|
+|/api/categories/salon-owner/salon/{salonId}/category/{categoryId}|GET|application/json|200, 404, 500|
+
+**Service offering service:**
+
+| Endpoint | Method | Media Type | Response Codes |
+|----------|--------|------------|----------------|
+|/api/service-offering/salon/{salonId}|GET|application/json|200, 500|
+|/api/service-offering/list/{ids}|GET|application/json|200, 500|
+
 **Notification service:**
 
 | Endpoint | Method | Media Type | Response Codes |
@@ -309,14 +342,18 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    Req[Client Request] --> Action{Auth or Profile?}
-    Action -->|Signup / Login| KC[Keycloak Auth]
-    Action -->|Refresh Token| Token[Keycloak Token Endpoint]
-    Action -->|Profile| JWT[Verify Bearer Token]
-    KC --> DB[(Local User DB)]
-    JWT --> DB
-    Token --> Res[Return Auth Response]
-    DB --> Res[Return User/Auth Response]
+    Req[Client Request] --> Action{Request Type?}
+    Action -->|Signup| CreateKC[Create user in Keycloak]
+    Action -->|Login| LoginKC[Get token from Keycloak]
+    Action -->|Refresh Token| RefreshKC[Refresh token in Keycloak]
+    Action -->|Profile| Verify[Verify Bearer Token]
+    CreateKC --> Save[(Save Local User DB)]
+    LoginKC --> Find[(Find Local User Role)]
+    Verify --> FindProfile[(Find Local User by Email)]
+    Save --> AuthRes[Return Auth Response]
+    Find --> AuthRes
+    RefreshKC --> AuthRes
+    FindProfile --> UserRes[Return User Profile]
 ```
 
 
