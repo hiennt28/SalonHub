@@ -6,18 +6,14 @@ TRUNCATE TABLE salon RESTART IDENTITY CASCADE;
 -- 2. CHÈN DỮ LIỆU VÀO BẢNG SALON
 -- Chèn ID cứng để khớp với các service khác (Category, ServiceOffering)
 
-INSERT INTO salon (id, name, address, phone_number, email, city, owner_id, open_time, close_time) 
-VALUES (1, '30Shine Hà Đông', '123 Quang Trung, Hà Đông', '0912345678', 'hadong@30shine.com', 'Hanoi', 52, '08:00:00', '21:00:00');
+INSERT INTO salon (id, name, address, phone_number, email, city, owner_id, open_time, close_time) VALUES (1, '30Shine Hà Đông', '123 Quang Trung, Hà Đông', '0912345678', 'hadong@30shine.com', 'Hanoi', 52, '08:00:00', '21:00:00');
 
 
-INSERT INTO salon (id, name, address, phone_number, email, city, owner_id, open_time, close_time)
-VALUES (2, 'Barber Shop Classic', '456 Lê Lợi, Quận 1', '0988888888', 'classic@gmail.com', 'HCM', 3, '09:00:00', '20:30:00');
+INSERT INTO salon (id, name, address, phone_number, email, city, owner_id, open_time, close_time) VALUES (2, 'Barber Shop Classic', '456 Lê Lợi, Quận 1', '0988888888', 'classic@gmail.com', 'HCM', 3, '09:00:00', '20:30:00');
 
-INSERT INTO salon (id, name, address, phone_number, email, city, owner_id, open_time, close_time)
-VALUES (3, 'Liem Barber Shop', '79 Nguyễn Trãi, Thanh Xuân', '0901234567', 'liem@barber.vn', 'Hanoi', 2, '10:00:00', '19:00:00');
+INSERT INTO salon (id, name, address, phone_number, email, city, owner_id, open_time, close_time) VALUES (3, 'Liem Barber Shop', '79 Nguyễn Trãi, Thanh Xuân', '0901234567', 'liem@barber.vn', 'Hanoi', 2, '10:00:00', '19:00:00');
 
-INSERT INTO salon (id, name, address, phone_number, email, city, owner_id, open_time, close_time)
-VALUES (4, 'Seoul Hair Salon', '12 Cầu Giấy', '0944556677', 'seoul@hair.com', 'Hanoi', 4, '08:30:00', '22:00:00');
+INSERT INTO salon (id, name, address, phone_number, email, city, owner_id, open_time, close_time) VALUES (4, 'Seoul Hair Salon', '12 Cầu Giấy', '0944556677', 'seoul@hair.com', 'Hanoi', 4, '08:30:00', '22:00:00');
 
 -- 3. CHÈN ẢNH VÀO BẢNG SALON_IMAGES
 -- Lưu ý: Tên bảng này phải khớp với @ElementCollection hoặc @OneToMany trong Entity của bạn

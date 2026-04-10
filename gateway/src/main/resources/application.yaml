@@ -146,10 +146,11 @@ resilience4j:
   circuitbreaker:
     configs:
       default:
-        slidingWindowSize: 2            # Theo dõi 2 request gần nhất
-        failureRateThreshold: 50           # Nếu > 50% request lỗi thì ngắt
-        waitDurationInOpenState: 15000ms    # Ngắt trong 15 giây
-        permittedNumberOfCallsInHalfOpenState: 3
+        slidingWindowSize: 20    # Theo dõi 20 request gần nhất
+        minimumNumberOfCalls: 10 # phải đủ request mới đánh giá 
+        failureRateThreshold: 60 # tăng tolerance 
+        waitDurationInOpenState: 5s # lâu hơn 
+        permittedNumberOfCallsInHalfOpenState: 5
     instances:
       bookingCircuitBreaker:
         baseConfig: default
