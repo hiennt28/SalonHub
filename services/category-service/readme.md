@@ -69,10 +69,13 @@ category-service/
 ## Environment Variables
 
 | Variable | Description | Default |
-|------|------|----------|
-| `SPRING_DATASOURCE_URL` | JDBC URL của PostgreSQL | `jdbc:postgresql://localhost:5432/CategoryServiceDB` |
-| `SPRING_DATASOURCE_USERNAME` | Tài khoản PostgreSQL | `postgres` |
-| `SPRING_DATASOURCE_PASSWORD` | Mật khẩu PostgreSQL | `123456` |
-| `EUREKA_CLIENT_SERVICE_URL_DEFAULTZONE` | URL của Eureka server | `http://localhost:8761/eureka/` |
+|---|---|---|
+| `DB_HOST` | Host của database PostgreSQL | `localhost` |
+| `DB_PORT` | Cổng của database PostgreSQL | `5432` |
+| `DB_USERNAME` | Tài khoản đăng nhập PostgreSQL | `postgres` |
+| `DB_PASSWORD` | Mật khẩu đăng nhập PostgreSQL | `123456` |
+| `EUREKA_HOST` | Host của Eureka server | `localhost` |
+| `EUREKA_PORT` | Cổng của Eureka server | `8761` |
+| `SERVER_PORT` | Cổng để chạy ứng dụng | `5003` |
 
 
