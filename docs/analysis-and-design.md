@@ -303,52 +303,20 @@ flowchart TD
     B -->|Invalid| D[Return 4xx Error]
     C --> E[Return Response]
 ```
-Luồng xử lý nội bộ của từng service.
+
 
 **User service:**
 
 ```mermaid
 flowchart TD
-    Start[Nhận yêu cầu] --> Route{Nhóm API}
-
-    Route -->|Đăng ký| SU1[Chuẩn hóa email]
-    SU1 --> SU2[Tạo user trong Keycloak]
-    SU2 --> SU3[Gán role trong Keycloak]
-    SU3 --> SU4[Lưu hồ sơ user local]
-    SU4 --> SU5[Lấy access token và refresh token]
-    SU5 --> SU6[Trả về AuthApiResponse]
-
-    Route -->|Đăng nhập| LI1[Chuẩn hóa email]
-    LI1 --> LI2[Xác thực thông tin qua Keycloak]
-    LI2 --> LI3[Tìm user local theo email]
-    LI3 --> LI4[Gắn role local]
-    LI4 --> LI5[Trả về AuthApiResponse]
-
-    Route -->|Làm mới token| RF1[Gửi refresh token tới Keycloak]
-    RF1 --> RF2[Trả về AuthApiResponse]
-
-    Route -->|Hoàn thiện hồ sơ social| SC1[Xác thực JWT qua userinfo]
-    SC1 --> SC2[Tìm hoặc tạo social user local]
-    SC2 --> SC3[Cập nhật fullName phone role]
-    SC3 --> SC4[Lưu hồ sơ vào PostgreSQL]
-    SC4 --> SC5[Gán role cho user Keycloak]
-    SC5 --> SC6[Trả về UserApiResponse]
-
-    Route -->|Profile API| PR1[Xác thực JWT qua userinfo]
-    PR1 --> PR2[Lấy email từ token]
-    PR2 --> PR3[Tìm hồ sơ user local]
-    PR3 --> PR4[Trả về User entity]
-
-    Route -->|User CRUD API| CRUD1[Validate request body]
-    CRUD1 --> CRUD2[Đọc ghi UserRepository]
-    CRUD2 --> CRUD3[Trả về entity hoặc thông báo]
-
-    SU2 -. error .-> EH[GlobalExceptionHandler]
-    LI2 -. error .-> EH
-    RF1 -. error .-> EH
-    SC1 -. error .-> EH
-    PR3 -. error .-> EH
-    CRUD2 -. error .-> EH
+    Req[Client Request] --> Action{Auth or Profile?}
+    Action -->|Signup / Login| KC[Keycloak Auth]
+    Action -->|Refresh Token| Token[Keycloak Token Endpoint]
+    Action -->|Social Complete / Profile| JWT[Verify Bearer Token]
+    KC --> DB[(Local User DB)]
+    JWT --> DB
+    Token --> Res[Return Auth Response]
+    DB --> Res[Return User/Auth Response]
 ```
 
 
