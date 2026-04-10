@@ -8,7 +8,6 @@ Service này phụ trách:
 
 - Đăng ký và đăng nhập người dùng thông qua Keycloak
 - Làm mới access token
-- Hoàn tất hồ sơ sau social login
 - Cung cấp profile của người dùng hiện tại cho frontend và các service khác
 
 ## Tech Stack
@@ -29,7 +28,6 @@ Service này phụ trách:
 | POST | `/auth/signup` | Đăng ký người dùng mới và trả về token |
 | POST | `/auth/login` | Đăng nhập bằng email/password |
 | GET | `/auth/access-token/refresh-token/{refreshToken}` | Đổi refresh token để lấy access token mới |
-| POST | `/auth/social/complete` | Hoàn tất hồ sơ sau social login và gán role |
 | GET | `/api/users/profile` | Lấy hồ sơ hiện tại từ Bearer token |
 
 > Full API specification: [`docs/api-specs/user-service.yaml`](../../docs/api-specs/user-service.yaml)

@@ -2,9 +2,7 @@ package com.example.service.impl;
 
 import com.example.model.User;
 import com.example.payload.dto.LoginDto;
-import com.example.payload.dto.KeycloakUserDto;
 import com.example.payload.dto.SignupDto;
-import com.example.payload.request.SocialProfileCompletionRequest;
 import com.example.payload.response.AuthResponse;
 import com.example.payload.response.TokenResponse;
 import com.example.repository.UserRepository;
@@ -12,8 +10,6 @@ import com.example.service.AuthService;
 import com.example.service.UserService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
-
-import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -81,49 +77,5 @@ public class AuthServiceImpl implements AuthService {
         authResponse.setJwt(tokenResponse.getAccessToken());
         authResponse.setMessage("Access Token Received!");
         return authResponse;
-    }
-
-    @Override
-    public User completeSocialProfile(String jwtToken, SocialProfileCompletionRequest request) {
-        KeycloakUserDto keycloakUser = keycloakService.fetchUserByJwtToken(jwtToken);
-        String email = keycloakUser.getEmail() == null ? null : keycloakUser.getEmail().toLowerCase();
-
-        User user = userRepository.findFirstByEmailIgnoreCaseOrderByIdDesc(email).orElse(null);
-        if (user == null) {
-            user = new User();
-            user.setPassword("SOCIAL_LOGIN_" + UUID.randomUUID());
-            user.setEmail(email);
-        }
-
-        user.setFullName(resolveFullName(request.getFullName(), keycloakUser));
-        user.setPhone(request.getPhone());
-        user.setRole(request.getRole());
-
-        User savedUser = userRepository.save(user);
-        keycloakService.assignRoleToExistingUser(
-            keycloakUser.getUsername() != null ? keycloakUser.getUsername() : email,
-            request.getRole()
-        );
-
-        return savedUser;
-    }
-
-    private String resolveFullName(String requestedFullName, KeycloakUserDto keycloakUser) {
-        if (requestedFullName != null && !requestedFullName.isBlank()) {
-            return requestedFullName;
-        }
-
-        String keycloakFullName = ((keycloakUser.getFirstName() == null ? "" : keycloakUser.getFirstName()) + " "
-            + (keycloakUser.getLastName() == null ? "" : keycloakUser.getLastName())).trim();
-
-        if (!keycloakFullName.isBlank()) {
-            return keycloakFullName;
-        }
-
-        if (keycloakUser.getUsername() != null && !keycloakUser.getUsername().isBlank()) {
-            return keycloakUser.getUsername();
-        }
-
-        return "SalonHub User";
     }
 }

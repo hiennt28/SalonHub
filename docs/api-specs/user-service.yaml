@@ -7,8 +7,8 @@ info:
   title: User Service API
   description: |
     API specification for the user-service.
-    This service handles authentication, user profile management,
-    and local user data synchronized with Keycloak.
+    Handles signup, login, token refresh,
+    and authenticated user profile lookup with Keycloak.
   version: 1.0.0
 
 servers:
@@ -19,9 +19,9 @@ servers:
 
 tags:
   - name: Authentication
-    description: Endpoints for signup, login, refresh token, and social profile completion
+    description: Endpoints for signup, login, and token refresh
   - name: Users
-    description: Endpoints for user CRUD and current profile lookup
+    description: Endpoints for current user profile lookup
 
 paths:
   /auth/signup:
@@ -133,208 +133,6 @@ paths:
               schema:
                 $ref: '#/components/schemas/ExceptionResponse'
 
-  /auth/social/complete:
-    post:
-      tags:
-        - Authentication
-      summary: Complete social login profile and assign role
-      operationId: completeSocialProfile
-      security:
-        - bearerAuth: []
-      parameters:
-        - name: Authorization
-          in: header
-          required: true
-          description: Bearer access token
-          schema:
-            type: string
-            example: Bearer eyJhbGciOi...
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/SocialProfileCompletionRequest'
-      responses:
-        '200':
-          description: Social profile completed successfully
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/UserApiResponse'
-        '401':
-          description: Invalid or expired token
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ExceptionResponse'
-        '404':
-          description: Keycloak user or role not found
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ExceptionResponse'
-        '500':
-          description: Internal server error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ExceptionResponse'
-
-  /api/users:
-    post:
-      tags:
-        - Users
-      summary: Create a user directly in the local database
-      operationId: createUser
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/UserCreateRequest'
-      responses:
-        '201':
-          description: User created successfully
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/User'
-        '400':
-          description: Invalid request data
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ExceptionResponse'
-        '500':
-          description: Internal server error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ExceptionResponse'
-    get:
-      tags:
-        - Users
-      summary: Get all users
-      operationId: getAllUsers
-      responses:
-        '200':
-          description: List of users
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/User'
-        '500':
-          description: Internal server error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ExceptionResponse'
-
-  /api/users/{userId}:
-    get:
-      tags:
-        - Users
-      summary: Get a user by id
-      operationId: getUserById
-      parameters:
-        - name: userId
-          in: path
-          required: true
-          schema:
-            type: integer
-            format: int64
-      responses:
-        '200':
-          description: User found
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/User'
-        '404':
-          description: User not found
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ExceptionResponse'
-        '500':
-          description: Internal server error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ExceptionResponse'
-    put:
-      tags:
-        - Users
-      summary: Update a user by id
-      operationId: updateUser
-      parameters:
-        - name: userId
-          in: path
-          required: true
-          schema:
-            type: integer
-            format: int64
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/UserUpdateRequest'
-      responses:
-        '200':
-          description: User updated successfully
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/User'
-        '404':
-          description: User not found
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ExceptionResponse'
-        '500':
-          description: Internal server error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ExceptionResponse'
-    delete:
-      tags:
-        - Users
-      summary: Delete a user by id
-      operationId: deleteUser
-      parameters:
-        - name: userId
-          in: path
-          required: true
-          schema:
-            type: integer
-            format: int64
-      responses:
-        '202':
-          description: User deleted successfully
-          content:
-            text/plain:
-              schema:
-                type: string
-                example: User deleted!
-        '404':
-          description: User not found
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ExceptionResponse'
-        '500':
-          description: Internal server error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ExceptionResponse'
-
   /api/users/profile:
     get:
       tags:
@@ -385,20 +183,6 @@ components:
       bearerFormat: JWT
 
   schemas:
-    LoginRequest:
-      type: object
-      required:
-        - email
-        - password
-      properties:
-        email:
-          type: string
-          format: email
-          example: user@example.com
-        password:
-          type: string
-          example: secret123
-
     SignupRequest:
       type: object
       required:
@@ -424,62 +208,19 @@ components:
         role:
           $ref: '#/components/schemas/UserRole'
 
-    SocialProfileCompletionRequest:
-      type: object
-      required:
-        - role
-      properties:
-        fullName:
-          type: string
-          example: Nguyen Van An
-        phone:
-          type: string
-          example: 0901234567
-        role:
-          $ref: '#/components/schemas/UserRole'
-
-    UserCreateRequest:
+    LoginRequest:
       type: object
       required:
         - email
-        - role
         - password
       properties:
-        fullName:
-          type: string
-          example: Nguyen Van An
         email:
           type: string
           format: email
-          example: an.nguyen@example.com
-        phone:
-          type: string
-          example: 0901234567
-        role:
-          $ref: '#/components/schemas/UserRole'
+          example: user@example.com
         password:
           type: string
           example: secret123
-
-    UserUpdateRequest:
-      type: object
-      properties:
-        fullName:
-          type: string
-          example: Nguyen Van An Updated
-        email:
-          type: string
-          format: email
-          example: updated@example.com
-        phone:
-          type: string
-          example: 0907654321
-        role:
-          $ref: '#/components/schemas/UserRole'
-        password:
-          type: string
-          nullable: true
-          description: Present in the entity model, but currently not used in update logic
 
     User:
       type: object
@@ -502,12 +243,10 @@ components:
           $ref: '#/components/schemas/UserRole'
         createdAt:
           type: string
-          format: date-time
-          example: 2026-04-06T09:00:00
+          example: "2026-04-06T09:00:00"
         updatedAt:
           type: string
-          format: date-time
-          example: 2026-04-06T09:30:00
+          example: "2026-04-06T09:30:00"
         password:
           type: string
           example: secret123
@@ -525,7 +264,7 @@ components:
       properties:
         jwt:
           type: string
-          example: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+          example: eyJhbGciOi...
         refresh_token:
           type: string
           example: eyJhbGciOi...
@@ -551,25 +290,9 @@ components:
         timestamp:
           type: string
           format: date-time
-          example: 2026-04-06T09:00:00Z
+          example: "2026-04-06T09:00:00Z"
         data:
           $ref: '#/components/schemas/AuthResponse'
-
-    UserApiResponse:
-      type: object
-      properties:
-        success:
-          type: boolean
-          example: true
-        message:
-          type: string
-          example: Social profile completed
-        timestamp:
-          type: string
-          format: date-time
-          example: 2026-04-06T09:00:00Z
-        data:
-          $ref: '#/components/schemas/User'
 
     ExceptionResponse:
       type: object
@@ -582,11 +305,11 @@ components:
           example: USER_NOT_FOUND
         message:
           type: string
-          example: Khong tim thay user voi id: 1
+          example: "Khong tim thay user voi id: 1"
         path:
           type: string
           example: /api/users/1
         timestamp:
           type: string
           format: date-time
-          example: 2026-04-06T09:00:00Z
+          example: "2026-04-06T09:00:00Z"

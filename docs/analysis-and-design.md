@@ -312,11 +312,52 @@ flowchart TD
     Req[Client Request] --> Action{Auth or Profile?}
     Action -->|Signup / Login| KC[Keycloak Auth]
     Action -->|Refresh Token| Token[Keycloak Token Endpoint]
-    Action -->|Social Complete / Profile| JWT[Verify Bearer Token]
+    Action -->|Profile| JWT[Verify Bearer Token]
     KC --> DB[(Local User DB)]
     JWT --> DB
     Token --> Res[Return Auth Response]
     DB --> Res[Return User/Auth Response]
+```
+
+
+**Salon service:**
+
+```mermaid
+flowchart TD
+    Req[Client Request] --> Type{Query Type?}
+    Type -->|All / Detail / Search| DB[(Salon DB)]
+    Type -->|Owner Salon| User[User Service: Get Profile]
+    User --> DB
+    DB --> Found{Found?}
+    Found -->|Yes| Res[Return Salon Response]
+    Found -->|No| Err[Return 404 Error]
+```
+
+**Category service:**
+
+```mermaid
+flowchart TD
+    Req[Client Request] --> Type{Lookup Type?}
+    Type -->|By Salon| SalonCats[(Find by salonId)]
+    Type -->|By ID| Cat[(Find by categoryId)]
+    Type -->|By Salon and Category| Match[(Find by salonId + categoryId)]
+    SalonCats --> Res[Return Categories]
+    Cat --> Res
+    Match --> Res
+```
+
+**Service offering service:**
+
+```mermaid
+flowchart TD
+    Req[Client Request] --> Type{Lookup Type?}
+    Type -->|By Salon| SalonSvc[(Find by salonId)]
+    Type -->|By IDs| IdSvc[(Find all by ids)]
+    SalonSvc --> Filter{categoryId?}
+    Filter -->|Yes| Apply[Filter by category]
+    Filter -->|No| Res[Return Service Offerings]
+    Apply --> Res
+    IdSvc --> Res
 ```
 
 

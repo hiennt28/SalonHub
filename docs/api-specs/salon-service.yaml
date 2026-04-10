@@ -7,8 +7,7 @@ info:
   title: Salon Service API
   description: |
     API specification for the salon-service.
-    This service manages salon records, salon ownership,
-    and salon discovery features in the SalonHub system.
+    Manages salon records, salon discovery, and current owner salon lookup.
   version: 1.0.0
 
 servers:
@@ -19,50 +18,10 @@ servers:
 
 tags:
   - name: Salons
-    description: Endpoints for creating, updating, querying, and searching salons
+    description: Endpoints for querying salons
 
 paths:
   /api/salons:
-    post:
-      tags:
-        - Salons
-      summary: Create a salon for the current owner
-      operationId: createSalon
-      security:
-        - bearerAuth: []
-      parameters:
-        - name: Authorization
-          in: header
-          required: true
-          description: Bearer access token
-          schema:
-            type: string
-            example: Bearer eyJhbGciOi...
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/SalonUpsertRequest'
-      responses:
-        '200':
-          description: Salon created successfully
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/SalonDto'
-        '401':
-          description: Invalid or expired token while resolving current user
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '500':
-          description: Internal server error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
     get:
       tags:
         - Salons
@@ -116,79 +75,17 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-    patch:
-      tags:
-        - Salons
-      summary: Update salon information by id
-      operationId: updateSalon
-      security:
-        - bearerAuth: []
-      parameters:
-        - name: salonId
-          in: path
-          required: true
-          schema:
-            type: integer
-            format: int64
-        - name: Authorization
-          in: header
-          required: true
-          description: Bearer access token
-          schema:
-            type: string
-            example: Bearer eyJhbGciOi...
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/SalonUpsertRequest'
-      responses:
-        '200':
-          description: Salon updated successfully
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/SalonDto'
-        '401':
-          description: Invalid or expired token while resolving current user
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '403':
-          description: Inferred business error when the current user is not the salon owner
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '404':
-          description: Inferred business error when the salon does not exist
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '500':
-          description: Internal server error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
 
   /api/salons/search:
     get:
       tags:
         - Salons
-      summary: Search salons by keyword
-      description: |
-        Although the query parameter is named `city`, the current implementation
-        searches across `city`, `name`, and `address`.
+      summary: Search salons by city keyword
       operationId: searchSalons
       parameters:
         - name: city
           in: query
           required: true
-          description: Search keyword
           schema:
             type: string
             example: Hanoi
@@ -212,7 +109,7 @@ paths:
     get:
       tags:
         - Salons
-      summary: Get the salon owned by the current authenticated user
+      summary: Get salon of the current owner
       operationId: getSalonByOwner
       security:
         - bearerAuth: []
@@ -258,54 +155,6 @@ components:
       bearerFormat: JWT
 
   schemas:
-    SalonUpsertRequest:
-      type: object
-      required:
-        - name
-        - address
-        - phoneNumber
-        - email
-        - city
-        - openTime
-        - closeTime
-      properties:
-        name:
-          type: string
-          example: 30Shine Ha Dong
-        images:
-          type: array
-          items:
-            type: string
-            format: uri
-          example:
-            - https://images.unsplash.com/photo-1585747860715-2ba37e788b70?w=800
-        address:
-          type: string
-          example: 123 Quang Trung, Ha Dong
-        phoneNumber:
-          type: string
-          example: 0912345678
-        email:
-          type: string
-          format: email
-          example: hadong@30shine.com
-        city:
-          type: string
-          example: Hanoi
-        ownerId:
-          type: integer
-          format: int64
-          nullable: true
-          description: Ignored during create and update because owner is resolved from the current authenticated user
-        openTime:
-          type: string
-          format: time
-          example: "08:00:00"
-        closeTime:
-          type: string
-          format: time
-          example: "21:00:00"
-
     SalonDto:
       type: object
       properties:
@@ -321,8 +170,6 @@ components:
           items:
             type: string
             format: uri
-          example:
-            - https://images.unsplash.com/photo-1585747860715-2ba37e788b70?w=800
         address:
           type: string
           example: 123 Quang Trung, Ha Dong
@@ -351,15 +198,11 @@ components:
 
     ErrorResponse:
       type: object
-      description: |
-        Representative Spring Boot error payload.
-        salon-service currently does not define a custom global exception handler,
-        so actual runtime error fields may vary.
       properties:
         timestamp:
           type: string
           format: date-time
-          example: 2026-04-07T09:00:00.000+00:00
+          example: "2026-04-07T09:00:00.000+00:00"
         status:
           type: integer
           example: 500
