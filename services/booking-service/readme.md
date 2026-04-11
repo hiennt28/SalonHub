@@ -33,11 +33,9 @@ Cơ chế đặc biệt:
 |--------|---------------|----------------------|
 |POST|/api/bookings|Khởi tạo lịch hẹn mới và kích hoạt sự kiện thanh toán.|
 |GET|/api/bookings/customer|Lấy danh sách lịch hẹn của khách hàng (dựa trên JWT).|
-|GET|/api/bookings/salon|Lấy danh sách lịch hẹn của một Salon (dành cho chủ Salon).|
 |GET|/api/bookings/{id}|Lấy thông tin chi tiết của một lịch hẹn.|
 |PATCH|/api/bookings/{id}/status|"Cập nhật trạng thái lịch hẹn (PENDING, CONFIRMED, v.v.)."|
 |GET|/api/bookings/slots/salon/{id}/date/{d}|Lấy danh sách các khung giờ đã được đặt của một ngày.|
-|GET|/api/bookings/report|Xuất báo cáo thống kê cho chủ Salon.|
 |GET|/api/bookings/{id}/payment-link|Lấy link thanh toán (Stripe) liên kết với lịch hẹn.|
 |DELETE|/api/bookings/{id}|Hủy lịch hẹn và thực hiện hoàn tiền nếu cần thiết.|
 
