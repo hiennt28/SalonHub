@@ -91,22 +91,22 @@ public class BookingController {
         return new ResponseEntity<>(BookingMapper.mapToBookingDtoSet(bookingSet), HttpStatus.OK);
     }
 
-    @GetMapping("/salon")
-    public ResponseEntity<Set<BookingDto>> getBookingsBySalon(
-            @RequestHeader(HttpHeaders.AUTHORIZATION) String jwtToken
-    ) {
-        SalonDto salonDto = salonFeignClient.getSalonByOwnerAccessToken(jwtToken).getBody();
-        Set<Booking> bookingSet = bookingService.getBookingsBySalon(salonDto.getId());
-        return new ResponseEntity<>(BookingMapper.mapToBookingDtoSet(bookingSet), HttpStatus.OK);
-    }
+//    @GetMapping("/salon")
+//    public ResponseEntity<Set<BookingDto>> getBookingsBySalon(
+//            @RequestHeader(HttpHeaders.AUTHORIZATION) String jwtToken
+//    ) {
+//        SalonDto salonDto = salonFeignClient.getSalonByOwnerAccessToken(jwtToken).getBody();
+//        Set<Booking> bookingSet = bookingService.getBookingsBySalon(salonDto.getId());
+//        return new ResponseEntity<>(BookingMapper.mapToBookingDtoSet(bookingSet), HttpStatus.OK);
+//    }
 
-    @GetMapping("/{bookingId}")
-    public ResponseEntity<BookingDto> getBookingById(
-            @PathVariable("bookingId") Long bookingId
-    ) {
-        Booking booking = bookingService.getBookingById(bookingId);
-        return new ResponseEntity<>(BookingMapper.mapToBookingDto(booking), HttpStatus.OK);
-    }
+//    @GetMapping("/{bookingId}")
+//    public ResponseEntity<BookingDto> getBookingById(
+//            @PathVariable("bookingId") Long bookingId
+//    ) {
+//        Booking booking = bookingService.getBookingById(bookingId);
+//        return new ResponseEntity<>(BookingMapper.mapToBookingDto(booking), HttpStatus.OK);
+//    }
 
     @PatchMapping("/{bookingId}/status")
     public ResponseEntity<BookingDto> updateBookingStatus(
@@ -141,14 +141,14 @@ public class BookingController {
         return new ResponseEntity<>(slotDtoSet, HttpStatus.OK);
     }
 
-    @GetMapping("/report")
-    public ResponseEntity<SalonReportDto> getSalonReport(
-            @RequestHeader(HttpHeaders.AUTHORIZATION) String jwtToken
-    ) {
-        SalonDto salonDto = salonFeignClient.getSalonByOwnerAccessToken(jwtToken).getBody();
-        SalonReportDto report = bookingService.getSalonReport(salonDto.getId());
-        return new ResponseEntity<>(report, HttpStatus.OK);
-    }
+//    @GetMapping("/report")
+//    public ResponseEntity<SalonReportDto> getSalonReport(
+//            @RequestHeader(HttpHeaders.AUTHORIZATION) String jwtToken
+//    ) {
+//        SalonDto salonDto = salonFeignClient.getSalonByOwnerAccessToken(jwtToken).getBody();
+//        SalonReportDto report = bookingService.getSalonReport(salonDto.getId());
+//        return new ResponseEntity<>(report, HttpStatus.OK);
+//    }
 
     @GetMapping("/{bookingId}/payment-link")
     public ResponseEntity<Map<String, String>> getPaymentLink(

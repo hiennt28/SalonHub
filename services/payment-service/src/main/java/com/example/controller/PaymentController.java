@@ -46,15 +46,15 @@ public class PaymentController {
         return new ResponseEntity<>(order, HttpStatus.OK);
     }
 
-    @PatchMapping("/proceed")
-    public ResponseEntity<String> proceedPayment(
-            @RequestParam String paymentId,
-            @RequestParam String paymentLinkId
-    ) {
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(
-                "Manual payment confirmation is disabled. Use Stripe webhook events instead."
-        );
-    }
+//    @PatchMapping("/proceed")
+//    public ResponseEntity<String> proceedPayment(
+//            @RequestParam String paymentId,
+//            @RequestParam String paymentLinkId
+//    ) {
+//        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(
+//                "Manual payment confirmation is disabled. Use Stripe webhook events instead."
+//        );
+//    }
 
     @PostMapping("/webhook")
     public ResponseEntity<Void> handleStripeWebhook(
