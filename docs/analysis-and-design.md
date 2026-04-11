@@ -110,7 +110,7 @@ Decompose the process from 1.1 into granular actions. Mark actions unsuitable fo
 |5|Tạo đơn đặt lịch (Booking)|Khách hàng|Gửi yêu cầu đặt lịch với dịch vụ đã chọn.|✅|
 |6|Tư vấn kiểu tóc trực tiếp|Nhân viên|Tư vấn cho khách khi khách đến salon (Offline).|❌|
 |7|Thực hiện thanh toán|Khách hàng|Xử lý giao dịch qua Stripe.|✅|
-|8|Gửi thông báo xác nhận|Hệ thống|Gửi email hoặc tin nhắn đẩy (Push) tới khách.|✅|
+|8|Gửi thông báo xác nhận|Hệ thống|Gửi tin nhắn đẩy (Push) tới khách.|✅|
 
 > Actions marked ❌: manual-only, require human judgment, or cannot be encapsulated as a service.
 
