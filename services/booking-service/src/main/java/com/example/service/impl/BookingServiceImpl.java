@@ -143,28 +143,28 @@ public class BookingServiceImpl implements BookingService {
                 .collect(Collectors.toSet());
     }
 
-    @Override
-    public SalonReportDto getSalonReport(Long salonId) {
-        Set<Booking> bookings = getBookingsBySalon(salonId);
-        double totalEarnings = bookings.stream()
-                .filter(booking -> BookingStatus.CONFIRMED.equals(booking.getStatus()))
-                .mapToDouble(Booking::getTotalPrice)
-                .sum();
-        Set<Booking> cancelledBookings = bookings.stream()
-                .filter(booking -> booking.getStatus().equals(BookingStatus.CANCELLED))
-                .collect(Collectors.toSet());
-        double totalRefund = cancelledBookings.stream()
-                .filter(booking -> booking.getPaymentLink() != null)
-                .mapToDouble(Booking::getTotalPrice)
-                .sum();
-        SalonReportDto report = new SalonReportDto();
-        report.setSalonId(salonId);
-        report.setTotalRefund(totalRefund);
-        report.setTotalEarnings(totalEarnings);
-        report.setTotalCancelledBookings(cancelledBookings.size());
-        report.setTotalBookings(bookings.size());
-        return report;
-    }
+//    @Override
+//    public SalonReportDto getSalonReport(Long salonId) {
+//        Set<Booking> bookings = getBookingsBySalon(salonId);
+//        double totalEarnings = bookings.stream()
+//                .filter(booking -> BookingStatus.CONFIRMED.equals(booking.getStatus()))
+//                .mapToDouble(Booking::getTotalPrice)
+//                .sum();
+//        Set<Booking> cancelledBookings = bookings.stream()
+//                .filter(booking -> booking.getStatus().equals(BookingStatus.CANCELLED))
+//                .collect(Collectors.toSet());
+//        double totalRefund = cancelledBookings.stream()
+//                .filter(booking -> booking.getPaymentLink() != null)
+//                .mapToDouble(Booking::getTotalPrice)
+//                .sum();
+//        SalonReportDto report = new SalonReportDto();
+//        report.setSalonId(salonId);
+//        report.setTotalRefund(totalRefund);
+//        report.setTotalEarnings(totalEarnings);
+//        report.setTotalCancelledBookings(cancelledBookings.size());
+//        report.setTotalBookings(bookings.size());
+//        return report;
+//    }
 
     @Override
     public Booking markBookingConfirmed(PaymentOrder paymentOrder) {
