@@ -108,38 +108,38 @@ public class BookingController {
 //        return new ResponseEntity<>(BookingMapper.mapToBookingDto(booking), HttpStatus.OK);
 //    }
 
-    @PatchMapping("/{bookingId}/status")
-    public ResponseEntity<BookingDto> updateBookingStatus(
-            @PathVariable("bookingId") Long bookingId,
-            @RequestParam("status") BookingStatus status,
-            @RequestParam(value = "reason", required = false) String reason,
-            @RequestHeader(HttpHeaders.AUTHORIZATION) String jwtToken
-    ) {
-        Booking booking = bookingService.getBookingById(bookingId);
-        authorizeSalonOwnerAction(booking, jwtToken);
+//    @PatchMapping("/{bookingId}/status")
+//    public ResponseEntity<BookingDto> updateBookingStatus(
+//            @PathVariable("bookingId") Long bookingId,
+//            @RequestParam("status") BookingStatus status,
+//            @RequestParam(value = "reason", required = false) String reason,
+//            @RequestHeader(HttpHeaders.AUTHORIZATION) String jwtToken
+//    ) {
+//        Booking booking = bookingService.getBookingById(bookingId);
+//        authorizeSalonOwnerAction(booking, jwtToken);
+//
+//        Booking updatedBooking = updateStatusWithRefundHandling(booking, status);
+//        notifyCustomerAfterOwnerStatusChange(booking, status, reason, true);
+//        return new ResponseEntity<>(BookingMapper.mapToBookingDto(updatedBooking), HttpStatus.OK);
+//    }
 
-        Booking updatedBooking = updateStatusWithRefundHandling(booking, status);
-        notifyCustomerAfterOwnerStatusChange(booking, status, reason, true);
-        return new ResponseEntity<>(BookingMapper.mapToBookingDto(updatedBooking), HttpStatus.OK);
-    }
-
-    @GetMapping("/slots/salon/{salonId}/date/{date}")
-    public ResponseEntity<Set<BookingSlotDto>> getBookedSlots(
-            @PathVariable("salonId") Long salonId,
-            @PathVariable("date") LocalDate date
-    ) {
-        Set<Booking> bookings = bookingService.getBookingsByDate(date, salonId);
-        Set<BookingSlotDto> slotDtoSet = bookings.stream()
-                .map(booking -> {
-                    BookingSlotDto slot = new BookingSlotDto();
-                    slot.setStartTime(booking.getStartTime());
-                    slot.setEndTime(booking.getEndTime());
-                    return slot;
-                })
-                .collect(Collectors.toSet());
-
-        return new ResponseEntity<>(slotDtoSet, HttpStatus.OK);
-    }
+//    @GetMapping("/slots/salon/{salonId}/date/{date}")
+//    public ResponseEntity<Set<BookingSlotDto>> getBookedSlots(
+//            @PathVariable("salonId") Long salonId,
+//            @PathVariable("date") LocalDate date
+//    ) {
+//        Set<Booking> bookings = bookingService.getBookingsByDate(date, salonId);
+//        Set<BookingSlotDto> slotDtoSet = bookings.stream()
+//                .map(booking -> {
+//                    BookingSlotDto slot = new BookingSlotDto();
+//                    slot.setStartTime(booking.getStartTime());
+//                    slot.setEndTime(booking.getEndTime());
+//                    return slot;
+//                })
+//                .collect(Collectors.toSet());
+//
+//        return new ResponseEntity<>(slotDtoSet, HttpStatus.OK);
+//    }
 
 //    @GetMapping("/report")
 //    public ResponseEntity<SalonReportDto> getSalonReport(
@@ -168,92 +168,92 @@ public class BookingController {
         ));
     }
 
-    @DeleteMapping("/{bookingId}")
-    public ResponseEntity<Map<String, String>> cancelBooking(
-            @PathVariable Long bookingId,
-            @RequestParam(value = "reason", required = false) String reason,
-            @RequestHeader(HttpHeaders.AUTHORIZATION) String jwtToken
-    ) {
-        Booking booking = bookingService.getBookingById(bookingId);
-        authorizeBookingCancellation(booking, jwtToken);
+//    @DeleteMapping("/{bookingId}")
+//    public ResponseEntity<Map<String, String>> cancelBooking(
+//            @PathVariable Long bookingId,
+//            @RequestParam(value = "reason", required = false) String reason,
+//            @RequestHeader(HttpHeaders.AUTHORIZATION) String jwtToken
+//    ) {
+//        Booking booking = bookingService.getBookingById(bookingId);
+//        authorizeBookingCancellation(booking, jwtToken);
+//
+//        if (booking.getStatus().equals(BookingStatus.CANCELLED)) {
+//            throw new RuntimeException("Booking is already cancelled!");
+//        }
+//
+//        updateStatusWithRefundHandling(booking, BookingStatus.CANCELLED);
+//        notifyCustomerAfterOwnerStatusChange(
+//                booking,
+//                BookingStatus.CANCELLED,
+//                reason,
+//                isSalonOwnerAction(booking, jwtToken)
+//        );
+//
+//        return ResponseEntity.ok(Map.of(
+//                "message", "Booking cancelled successfully",
+//                "bookingId", bookingId.toString()
+//        ));
+//    }
 
-        if (booking.getStatus().equals(BookingStatus.CANCELLED)) {
-            throw new RuntimeException("Booking is already cancelled!");
-        }
+//    private Booking updateStatusWithRefundHandling(Booking booking, BookingStatus targetStatus) {
+//        if (booking.getStatus().equals(targetStatus)) {
+//            return booking;
+//        }
+//
+//        BookingStatus previousStatus = booking.getStatus();
+//        Booking updatedBooking = bookingService.updateBookingStatus(booking.getId(), targetStatus);
+//
+//        if (BookingStatus.CANCELLED.equals(targetStatus)
+//                && BookingStatus.CONFIRMED.equals(previousStatus)) {
+//            try {
+//                paymentFeignClient.refundPayment(booking.getId());
+//            } catch (Exception e) {
+//                bookingService.updateBookingStatus(booking.getId(), previousStatus);
+//                String message = e.getMessage() != null ? e.getMessage() : "Unknown refund error";
+//                throw new RuntimeException("Unable to cancel booking right now: " + message);
+//            }
+//        }
+//
+//        return updatedBooking;
+//    }
 
-        updateStatusWithRefundHandling(booking, BookingStatus.CANCELLED);
-        notifyCustomerAfterOwnerStatusChange(
-                booking,
-                BookingStatus.CANCELLED,
-                reason,
-                isSalonOwnerAction(booking, jwtToken)
-        );
+//    private void authorizeSalonOwnerAction(Booking booking, String jwtToken) {
+//        SalonDto ownerSalon = salonFeignClient.getSalonByOwnerAccessToken(jwtToken).getBody();
+//        if (ownerSalon == null || !ownerSalon.getId().equals(booking.getSalonId())) {
+//            throw new RuntimeException("You are not allowed to update this booking!");
+//        }
+//    }
 
-        return ResponseEntity.ok(Map.of(
-                "message", "Booking cancelled successfully",
-                "bookingId", bookingId.toString()
-        ));
-    }
+//    private void authorizeBookingCancellation(Booking booking, String jwtToken) {
+//        UserDto userDto = userFeignClient.getUserProfile(jwtToken).getBody();
+//        if (userDto != null && booking.getCustomerId().equals(userDto.getId())) {
+//            return;
+//        }
+//
+//        authorizeSalonOwnerAction(booking, jwtToken);
+//    }
 
-    private Booking updateStatusWithRefundHandling(Booking booking, BookingStatus targetStatus) {
-        if (booking.getStatus().equals(targetStatus)) {
-            return booking;
-        }
+//    private void notifyCustomerAfterOwnerStatusChange(Booking booking,
+//                                                      BookingStatus status,
+//                                                      String reason,
+//                                                      boolean ownerTriggered) {
+//        if (!BookingStatus.CANCELLED.equals(status) || !ownerTriggered) {
+//            return;
+//        }
+//
+//        notificationEventProducer.sendBookingCancelledNotification(
+//                booking.getId(),
+//                booking.getCustomerId(),
+//                reason
+//        );
+//    }
 
-        BookingStatus previousStatus = booking.getStatus();
-        Booking updatedBooking = bookingService.updateBookingStatus(booking.getId(), targetStatus);
-
-        if (BookingStatus.CANCELLED.equals(targetStatus)
-                && BookingStatus.CONFIRMED.equals(previousStatus)) {
-            try {
-                paymentFeignClient.refundPayment(booking.getId());
-            } catch (Exception e) {
-                bookingService.updateBookingStatus(booking.getId(), previousStatus);
-                String message = e.getMessage() != null ? e.getMessage() : "Unknown refund error";
-                throw new RuntimeException("Unable to cancel booking right now: " + message);
-            }
-        }
-
-        return updatedBooking;
-    }
-
-    private void authorizeSalonOwnerAction(Booking booking, String jwtToken) {
-        SalonDto ownerSalon = salonFeignClient.getSalonByOwnerAccessToken(jwtToken).getBody();
-        if (ownerSalon == null || !ownerSalon.getId().equals(booking.getSalonId())) {
-            throw new RuntimeException("You are not allowed to update this booking!");
-        }
-    }
-
-    private void authorizeBookingCancellation(Booking booking, String jwtToken) {
-        UserDto userDto = userFeignClient.getUserProfile(jwtToken).getBody();
-        if (userDto != null && booking.getCustomerId().equals(userDto.getId())) {
-            return;
-        }
-
-        authorizeSalonOwnerAction(booking, jwtToken);
-    }
-
-    private void notifyCustomerAfterOwnerStatusChange(Booking booking,
-                                                      BookingStatus status,
-                                                      String reason,
-                                                      boolean ownerTriggered) {
-        if (!BookingStatus.CANCELLED.equals(status) || !ownerTriggered) {
-            return;
-        }
-
-        notificationEventProducer.sendBookingCancelledNotification(
-                booking.getId(),
-                booking.getCustomerId(),
-                reason
-        );
-    }
-
-    private boolean isSalonOwnerAction(Booking booking, String jwtToken) {
-        try {
-            SalonDto ownerSalon = salonFeignClient.getSalonByOwnerAccessToken(jwtToken).getBody();
-            return ownerSalon != null && ownerSalon.getId().equals(booking.getSalonId());
-        } catch (Exception ignored) {
-            return false;
-        }
-    }
+//    private boolean isSalonOwnerAction(Booking booking, String jwtToken) {
+//        try {
+//            SalonDto ownerSalon = salonFeignClient.getSalonByOwnerAccessToken(jwtToken).getBody();
+//            return ownerSalon != null && ownerSalon.getId().equals(booking.getSalonId());
+//        } catch (Exception ignored) {
+//            return false;
+//        }
+//    }
 }
