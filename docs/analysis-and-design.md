@@ -427,7 +427,74 @@ flowchart TD
     I --> J[Update Booking with Payment Link]
     end
 ```
+```mermaid
+flowchart TD
+    %% [GIAI ĐOẠN 1: TIẾP NHẬN & KIỂM TRA]
+    Start([User POST /api/bookings]) --> FeignCall[FeignClient: Lấy thông tin User, Salon, Services]
+    
+    subgraph Validation_Logic [BookingServiceImpl: Logic kiểm tra]
+        FeignCall --> CheckData{Dữ liệu hợp lệ?}
+        CheckData -- "Sai/Thiếu" --> ThrowErr[Throw RuntimeException]
+        
+        CheckData -- "Đúng" --> CheckOwner{Services thuộc Salon?}
+        CheckOwner -- "Không" --> ThrowErr
+        
+        CheckOwner -- "Có" --> CheckTime{Trong giờ mở cửa?}
+        CheckTime -- "Không" --> ThrowErr
+        
+        CheckTime -- "Có" --> CheckConflict{Check Trùng lịch?}
+        CheckConflict -- "Bị trùng" --> RetFalse[Báo lỗi: Slot not available]
+    end
 
+    %% [GIAI ĐOẠN 2: TẠO ĐƠN & GỬI TIN]
+    CheckConflict -- "Trống" --> SaveDB[Lưu Booking DB: Status = PENDING]
+    
+    subgraph RabbitMQ_Producers [BookingEventProducer & NotificationProducer]
+        SaveDB --> SendPayEvent[Gửi PaymentCreateEvent sang payment-queue]
+        SaveDB --> SendNotiEvent[Gửi BOOKING_CREATED sang notification-queue]
+    end
+
+    SendPayEvent --> Resp202[Trả về 202 Accepted & bookingId]
+
+    %% [GIAI ĐOẠN 3: XỬ LÝ SỰ KIỆN TỪ RABBITMQ]
+    subgraph RabbitMQ_Consumers [Lắng nghe sự kiện từ Payment-Service]
+        %% Nhánh nhận Link
+        RecLink[PaymentLinkConsumer: Nhận link thanh toán] --> SaveLink[Lưu paymentLink vào DB]
+        SaveLink --> WSLink[WebSocket: Push tới /topic/payment-link/id]
+
+        %% Nhánh CONFIRMED (Tin vui)
+        RecConfirm[BookingEventConsumer: Nhận PaymentOrder SUCCESS] --> MarkConf[Hàm: markBookingConfirmed]
+        MarkConf --> UpdateConf[Update DB: Status = CONFIRMED]
+
+        %% Nhánh CANCELLED (Tin buồn từ Payment Service)
+        RecCancel[BookingEventConsumer: Nhận BookingCancelEvent] --> MarkCancel[Hàm: updateBookingStatus]
+    end
+
+    %% [GIAI ĐOẠN 4: BỘ QUÉT TỰ ĐỘNG - SCHEDULER]
+    subgraph Booking_Scheduler [BookingScheduler - Chạy mỗi 30s]
+        Scan[Quét đơn PENDING] --> Rule1{1p & chưa có Link?}
+        Rule1 -- "Đúng" --> MarkCancel
+        Rule1 -- "Sai" --> Rule2{15p & có Link?}
+        Rule2 -- "Đúng" --> MarkCancel
+        Rule2 -- "Sai" --> Keep[Giữ nguyên PENDING]
+    end
+
+    %% [GIAI ĐOẠN 5: KẾT THÚC VÀ THÔNG BÁO]
+    MarkCancel --> StatusCancel[Update DB: Status = CANCELLED]
+    StatusCancel --> WSCancel[WebSocket: Push tới /topic/booking-cancelled/id]
+
+    %% Định dạng màu sắc
+    style Start fill:#f9f,stroke:#333
+    style Validation_Logic fill:#f0f4ff,stroke:#01579b
+    style RabbitMQ_Producers fill:#fff4dd,stroke:#d4a017
+    style RabbitMQ_Consumers fill:#fff4dd,stroke:#d4a017
+    style Booking_Scheduler fill:#e0f7fa,stroke:#006064
+    style UpdateConf fill:#c8e6c9,stroke:#2e7d32
+    style StatusCancel fill:#ffcdd2,stroke:#c62828
+    style WSLink fill:#b2ebf2,stroke:#00838f
+    style WSCancel fill:#b2ebf2,stroke:#00838f
+    style ThrowErr fill:#ffcdd2,stroke:#c62828
+```
 **Payment service:**
 ```mermaid
 flowchart TD
