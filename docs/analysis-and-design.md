@@ -308,7 +308,6 @@ flowchart TD
 flowchart TD
     Req[Client Request] --> Type{Query Type?}
     Type --> DB[(Salon DB)]
-    User --> DB
     DB --> Found{Found?}
     Found -->|Yes| Res[Return Salon Response]
     Found -->|No| Err[Return 404 Error]
@@ -321,8 +320,6 @@ flowchart TD
     Req[Client Request] --> Type{Lookup Type?}
     Type -->|By Salon| SalonCats[(Find by salonId)]
     SalonCats --> Res[Return Categories]
-    Cat --> Res
-    Match --> Res
 ```
 
 **Service offering service:**
