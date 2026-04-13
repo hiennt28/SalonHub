@@ -307,7 +307,7 @@ flowchart TD
 ```mermaid
 flowchart TD
     Req[Client Request] --> Type{Query Type?}
-    Type -->|All / Detail / Search| DB[(Salon DB)]
+    Type --> DB[(Salon DB)]
     User --> DB
     DB --> Found{Found?}
     Found -->|Yes| Res[Return Salon Response]
@@ -320,8 +320,6 @@ flowchart TD
 flowchart TD
     Req[Client Request] --> Type{Lookup Type?}
     Type -->|By Salon| SalonCats[(Find by salonId)]
-    Type -->|By ID| Cat[(Find by categoryId)]
-    Type -->|By Salon and Category| Match[(Find by salonId + categoryId)]
     SalonCats --> Res[Return Categories]
     Cat --> Res
     Match --> Res
