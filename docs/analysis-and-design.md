@@ -284,7 +284,6 @@ Service Contract specification for each service. Full OpenAPI specs:
 |--------|----|---|---|
 |/api/payments/create|POST|application/json|200|
 |/api/payments/{paymentOrderId}|GET|application/json|200|
-|/api/payments/proceed|PATCH|application/json|200|
 |/api/payments/webhook|POST|application/json|200|
 |/api/payments/refund/{bookingId}|POST|-|200|
 
