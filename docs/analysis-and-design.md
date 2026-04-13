@@ -309,7 +309,6 @@ flowchart TD
 flowchart TD
     Req[Client Request] --> Type{Query Type?}
     Type -->|All / Detail / Search| DB[(Salon DB)]
-    Type -->|Owner Salon| User[User Service: Get Profile]
     User --> DB
     DB --> Found{Found?}
     Found -->|Yes| Res[Return Salon Response]
