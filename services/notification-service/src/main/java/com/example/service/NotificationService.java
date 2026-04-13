@@ -10,7 +10,7 @@ public interface NotificationService {
 
     List<Notification> getAllNotificationsByUserId(Long userId);
 
-    List<Notification> getAllNotificationsBySalonId(Long salonId);
+    //List<Notification> getAllNotificationsBySalonId(Long salonId);
 
     Notification getNotificationById(Long notificationId);
 
@@ -18,6 +18,6 @@ public interface NotificationService {
 
     List<Notification> getAllNotifications();
 
-    void deleteNotification(Long notificationId);
+    //void deleteNotification(Long notificationId);
 
 }

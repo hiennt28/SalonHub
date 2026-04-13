@@ -7,7 +7,7 @@ import com.example.payload.dto.NotificationDto;
 import com.example.payload.dto.SalonDto;
 import com.example.repository.NotificationRepository;
 import com.example.service.NotificationService;
-import com.example.service.RealTimeCommunicationService;
+import com.example.service.impl.RealTimeCommunicationService;
 import com.example.service.client.BookingFeignClient;
 import com.example.service.client.SalonFeignClient;
 import lombok.RequiredArgsConstructor;
@@ -29,9 +29,8 @@ public class NotificationServiceImpl implements NotificationService {
     private final RealTimeCommunicationService communicationService;
 
     @Override
-    @Transactional // Đảm bảo tính nguyên tử
+    @Transactional 
     public NotificationDto createNotification(Notification notification) {
-        // 1. Kiểm tra lại lần nữa trong Transaction (Double-check)
         if (notificationRepository.existsByBookingIdAndType(notification.getBookingId(), notification.getType())) {
             log.warn("Notification for Booking {} with type {} already exists.", 
                      notification.getBookingId(), notification.getType());
@@ -65,7 +64,6 @@ public class NotificationServiceImpl implements NotificationService {
                     salonDto
             );
 
-            // 4. Gửi qua WebSocket (Real-time)
             communicationService.sendNotification(notificationDto);
             
             return notificationDto;
@@ -76,7 +74,6 @@ public class NotificationServiceImpl implements NotificationService {
         }
     }
 
-    // --- Các hàm bên dưới giữ nguyên ---
 
     @Override
     public List<Notification> getAllNotificationsByUserId(Long userId) {

@@ -18,7 +18,7 @@ public class NotificationEventConsumer {
 
     @RabbitListener(queues = "notification-queue")
     public void createNotificationEventListener(NotificationDto notificationDto) {
-        // 1. Chặn lặp ngay tại cửa ngõ Consumer
+        
         boolean exists = notificationRepository.existsByBookingIdAndType(
                 notificationDto.getBookingId(), 
                 notificationDto.getType()
@@ -30,7 +30,6 @@ public class NotificationEventConsumer {
             return;
         }
 
-        // 2. Chuyển đổi DTO sang Model và lưu
         Notification notification = new Notification();
         notification.setType(notificationDto.getType());
         notification.setDescription(notificationDto.getDescription());

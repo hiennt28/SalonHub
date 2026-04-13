@@ -8,6 +8,8 @@ Hệ thống quản lý đặt lịch làm đẹp trực tuyến được xây d
 | Name | Student ID | Role | Contribution |
 |------|------------|------|-------------|
 |      |            |      |             |
+|      |            |      |             |
+|Vương Thu Thảo|B22DCCN805|      |             |
 
 ---
 
@@ -17,8 +19,6 @@ Quy trình nghiệp vụ (Business Process) của hệ thống tự động hóa
 
 Khách hàng: Đăng nhập, tìm salon, tìm dịch vụ, chọn khung giờ trống, thực hiện đặt lịch và thanh toán trực tuyến qua Stripe. Nhận thông báo xác nhận ngay lập tức.
 
-Chủ Salon: Quản lý danh sách lịch hẹn, theo dõi trạng thái thanh toán
-
 Phạm vi: Xử lý từ khâu xác thực tài khoản sau đó khách hàng thực hiện đặt lịch, thanh toán rồi nhận về thông báo.
 
 ---
@@ -27,73 +27,105 @@ Phạm vi: Xử lý từ khâu xác thực tài khoản sau đó khách hàng th
 
 ```mermaid
 graph TD
-    %% Định nghĩa User và Frontend
-    User((Khách hàng / Chủ Salon)) --> FE[Frontend :3000]
+
+    %% =======================
+    %% CLIENT LAYER
+    %% =======================
+    User((User)) --> FE[Frontend :3000]
     FE --> GW[API Gateway :5000]
 
-    %% Service Discovery
-    Discovery[Eureka Server :8761] -.-> GW
-    Discovery -.-> US & SL & CT & SO & BK & PM & NT
+    %% =======================
+    %% DISCOVERY
+    %% =======================
+    Discovery[Eureka :8761]
+    GW -.-> Discovery
 
-    subgraph "Hệ thống Microservices"
-        %% Các dịch vụ quản lý dữ liệu nền tảng
-        subgraph "Dịch vụ Nguồn"
-            US[User Service :5001]
-            SL[Salon Service :5002]
-            CT[Category Service :5003]
+    %% =======================
+    %% MICROSERVICES
+    %% =======================
+    subgraph MICROSERVICES
+
+        subgraph CORE
+            US[User :5001]
+            SL[Salon :5002]
+            CT[Category :5003]
             SO[Service Offering :5004]
         end
 
-        %% Các dịch vụ nghiệp vụ chính
-        subgraph "Dịch vụ Nghiệp vụ & Sự kiện"
-            BK[Booking Service :5005]
-            PM[Payment Service :5006]
-            NT[Notification Service :5007]
+        subgraph BUSINESS
+            BK[Booking :5005]
+            PM[Payment :5006]
+            NT[Notification :5007]
         end
-    end
-    
-    %% Giao tiếp Gateway
-    GW --> US & SL & CT & SO & BK & PM & NT
 
-    %% Cơ sở dữ liệu và hạ tầng bổ trợ
-    subgraph "Cơ sở hạ tầng & Lưu trữ"
-        %% Database cho từng service
+    end
+
+    %% Gateway routing (tách riêng từng dòng để tránh chồng)
+    GW --> US
+    GW --> SL
+    GW --> CT
+    GW --> SO
+    GW --> BK
+    GW --> PM
+    GW --> NT
+
+    %% Discovery register
+    Discovery -.-> US
+    Discovery -.-> SL
+    Discovery -.-> CT
+    Discovery -.-> SO
+    Discovery -.-> BK
+    Discovery -.-> PM
+    Discovery -.-> NT
+
+    %% =======================
+    %% INFRASTRUCTURE
+    %% =======================
+    subgraph INFRA
+
         DB[(PostgreSQL)]
-        US --- DB
-        SL --- DB
-        CT --- DB
-        SO --- DB
-        BK --- DB
-        PM --- DB
-        NT --- DB
-
-        %% Bảo mật và Thanh toán bên thứ 3
-        KC[Keycloak Auth] --- US
-        ST[Stripe API] --- PM
-        
-        %% Message Broker
         RMQ{RabbitMQ}
+        KC[Keycloak]
+        ST[Stripe]
+
     end
 
-    %% Luồng giao tiếp nội bộ (Inter-service Communication)
-    BK -- "Feign Client" --> US & SL & CT & SO & PM
-    SO -- "Feign Client" --> CT
-    
-    %% Luồng sự kiện (Event-driven)
-    BK -- "gửi thông tin booking lên rabbitMQ qua topic payment-queue và notification-queue" --> RMQ
-    RMQ -- "trả dữ liệu cho những bên đăng kí topic payment-queue" --> PM
-    PM -- "tạo link thanh toán rồi gửi lên payment-link-queue" --> RMQ
-    RMQ -- "trả về dữ liệu cho ai đăng kí payment-link-queue" --> BK
-    BK -- "lưu trữ dữ liệu rồi gửi link thanh toán lên frontend" --> FE
-    PM -- "gửi thông tin booking lên rabbitMQ qua topic booking-queue và thông báo lên notification-queue" --> RMQ
-    RMQ -- "trả dữ liệu về cho những bên đăng kí topic notification-queue" --> NT
-    NT -- "đưa ra thông báo cho user" --> FE
+    %% DB connections (tách riêng)
+    US --- DB
+    SL --- DB
+    CT --- DB
+    SO --- DB
+    BK --- DB
+    PM --- DB
+    NT --- DB
 
-    %% Ghi chú các công nghệ chính trên sơ đồ
-    style KC fill:#f9f,stroke:#333,stroke-width:2px
-    style ST fill:#6772e5,stroke:#fff,color:#fff
-    style RMQ fill:#ff6600,stroke:#fff,color:#fff
-    style Discovery fill:#6db33f,stroke:#fff,color:#fff
+    %% External services
+    US --- KC
+    PM --- ST
+
+    %% =======================
+    %% FEIGN CALLS
+    %% =======================
+    BK --> US
+    BK --> SL
+    BK --> CT
+    BK --> SO
+    BK --> PM
+
+    SO --> CT
+
+    %% =======================
+    %% EVENT FLOW (RÚT GỌN)
+    %% =======================
+    BK -->|event| RMQ
+    RMQ --> PM
+    PM -->|payment link| RMQ
+    RMQ --> BK
+
+    PM -->|booking event| RMQ
+    RMQ --> NT
+
+    NT -->|notify| FE
 ```
 
 | Component     | Responsibility | Tech Stack | Port |
@@ -109,7 +141,7 @@ graph TD
 |**notification-service**|Thông báo & WebSocket|"Spring Boot, PostgreSQL RabbitMQ"|5007|
 |**serverRegistry**|Đăng ký & Phát hiện dịch vụ|Spring Cloud Eureka|8761|
 
-> Full documentation: [`docs/architecture.md`](docs/architecture.md) · [`docs/analysis-and-design-ddd.md`](docs/analysis-and-design.md)
+> Full documentation: [`docs/architecture.md`](docs/architecture.md) 
 
 ---
 

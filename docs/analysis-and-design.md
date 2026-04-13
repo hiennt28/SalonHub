@@ -23,8 +23,6 @@ Describe or diagram the high-level Business Process to be automated.
 
     * Customer (Khách hàng): Tìm kiếm dịch vụ, đặt lịch, quản lý lịch hẹn và thực hiện thanh toán qua Stripe.
 
-    * Salon Owner (Chủ Salon): Xem lịch hẹn, có thể hủy lịch hẹn và hoàn tiền
-
     * System (Hệ thống): Điều phối dữ liệu giữa các dịch vụ, gửi thông báo và xác thực giao dịch qua Stripe.
 - **Scope**: Quy trình bắt đầu từ khi Khách hàng chọn lịch hẹn dịch vụ tại một Salon cụ thể và kết thúc khi hệ thống ghi nhận thanh toán thành công và cập nhật trạng thái lịch hẹn.
 
@@ -132,8 +130,8 @@ Group process-specific (non-agnostic) actions into a Task Service Candidate.
 
 |Non-agnostic Action|Task Service Candidate|
 |---|---|
-|Điều phối đặt lịch|"booking-service (Phối hợp kiểm tra User, Salon để tạo đơn)."|
-|Xử lý giao dịch tài chính|"payment-service (Tích hợp Stripe API, xử lý hoàn tiền, cập nhật trạng thái hóa đơn)."|
+|Điều phối đặt lịch|booking-service (Phối hợp kiểm tra User, Salon để tạo đơn).|
+|Xử lý giao dịch tài chính|payment-service (Tích hợp Stripe API, xử lý hoàn tiền, cập nhật trạng thái hóa đơn).|
 |Đẩy thông báo thời gian thực|notification-service (Sử dụng WebSocket và RabbitMQ để đẩy tin nhắn ngay lập tức).|
 
 ### 2.5 Identify Resources
@@ -154,13 +152,12 @@ Map entities/processes to REST URI Resources.
 
 | Service Candidate | Capability | Resource | HTTP Method |
 |-------------------|------------|----------|-------------|
-|user-service|Lấy thông tin cá nhân|/api/users/me|GET|
+|user-service|Xác thực tài khoản|/auth/login|POST|
 |salon-service|Lấy danh sách salon|/api/salons|GET|
+|category-service|Lấy danh mục của 1 salon|/api/categories/salon/{salonId}|GET|
 |booking-service|Tạo mới một lịch hẹn|/api/bookings|POST|
-|booking-service|Hủy lịch hẹn|/api/bookings/{id}/cancel|PUT|
-|payment-service|Tạo phiên thanh toán Stripe|/api/payments/checkout|POST|
-|category-service|Quản lý danh mục|/api/v1/categories|POST/PUT/DELETE|
-|notification-service|Đánh dấu thông báo đã đọc|/api/notifications/{id}/read|PUT|
+|payment-service|Tạo phiên thanh toán Stripe|/api/payments/create|POST|
+|notification-service|Lấy thông báo cho khách hàng|/api/notifications/user/{id}|GET|
 
 ### 2.7 Utility Service & Microservice Candidates
 
@@ -171,7 +168,7 @@ Based on Non-Functional Requirements (1.3) and Processing Requirements, identify
 |API Gateway|Utility|"Đóng vai trò là điểm vào duy nhất, xử lý định tuyến (Routing), cắt ngang (Cross-cutting) như xác thực JWT và giới hạn lưu lượng (Rate limiting)."|
 |Eureka Server|Utility|Giải quyết bài toán Service Discovery; giúp các service tự tìm thấy nhau trong môi trường container (Docker) mà không cần hard-code IP.|
 |RabbitMQ|Utility|"Đảm bảo tính bất đồng bộ và tin cậy. Giúp hệ thống không bị nghẽn khi xử lý đồng thời việc đặt lịch, thanh toán và gửi thông báo."|
-|Keycloak|Microservice (Auth)|"Cung cấp giải pháp bảo mật chuyên nghiệp (OAuth2/OIDC), giúp tách biệt logic quản lý danh tính ra khỏi logic nghiệp vụ của Salon."|
+|Keycloak|Microservice (Auth)|"Cung cấp giải pháp bảo mật chuyên nghiệp (OAuth2), giúp tách biệt logic quản lý danh tính ra khỏi logic nghiệp vụ của Salon."|
 |Notification Service|Microservice|Sử dụng WebSocket để đẩy dữ liệu thời gian thực mà không làm ảnh hưởng đến hiệu năng của các dịch vụ nghiệp vụ chính như Booking.|
 
 ### 2.8 Service Composition Candidates
@@ -184,7 +181,7 @@ sequenceDiagram
     participant GW as API Gateway (Utility)
     participant BK as Booking Service (Task)
     participant SL as Salon Service (Entity)
-    participant PM as Payment Service (Entity/Task)
+    participant PM as Payment Service (Task)
     participant NT as Notification Service (Utility)
     participant RMQ as RabbitMQ (Broker)
 
@@ -195,25 +192,23 @@ sequenceDiagram
     GW->>BK: 3. Forward Booking Request
     
     BK->>SL: 4. Validate Salon & Service availability (Feign)
-    SL-->>BK: 5. Return Availability Status
+    BK->>BK: 5. Create Booking (Status: PENDING)
     
-    BK->>BK: 6. Create Booking (Status: PENDING)
+    BK->>RMQ: 6. Publish "Booking Created" Event
+    RMQ-->>PM: 7. Trigger Payment Process
     
-    BK->>RMQ: 7. Publish "Booking Created" Event
-    RMQ-->>PM: 8. Trigger Payment Process
+    PM->>PM: 8. Generate Stripe Checkout Link
+    PM-->>BK: 9. Return Payment Link (via RabbitMQ)
     
-    PM->>PM: 9. Generate Stripe Checkout Link
-    PM-->>BK: 10. Return Payment Link (via RabbitMQ)
-    
-    BK-->>Client: 11. Return 201 Created + Stripe Link
+    BK-->>Client: 10. Return Stripe Link
     
     Note over Client, PM: Sau khi người dùng thanh toán thành công
     
-    PM->>RMQ: 12. Publish "Payment Success" Event
-    RMQ-->>BK: 13. Update Status to PAID
-    RMQ-->>NT: 14. Trigger Notification
+    PM->>RMQ: 11. Publish "Payment Success" Event
+    RMQ-->>BK: 12. Update Status to CONFIRMED
+    RMQ-->>NT: 13. Trigger Notification
     
-    NT->>Client: 15. Push Real-time Notification (WebSocket)
+    NT->>Client: 14. Push Real-time Notification (WebSocket)
 ```
 
 ---
@@ -231,19 +226,6 @@ Service Contract specification for each service. Full OpenAPI specs:
 - [`docs/api-specs/payment-service.yaml`](api-specs/payment-service.yaml)
 - [`docs/api-specs/notification-service.yaml`](api-specs/notfication-service.yaml)
 
-
-
-**Service A:**
-
-| Endpoint | Method | Media Type | Response Codes |
-|----------|--------|------------|----------------|
-|          |        |            |                |
-
-**Service B:**
-
-| Endpoint | Method | Media Type | Response Codes |
-|----------|--------|------------|----------------|
-|          |        |            |                |
 
 
 **User service:**
@@ -284,10 +266,6 @@ Service Contract specification for each service. Full OpenAPI specs:
 | Endpoint | Method | Media Type | Response Codes |
 |----------|--------|------------|----------------|
 |/api/notifications/user/{userId}|GET|application/json|200|
-|/api/notifications/{notificationId}/read|PUT|application/json|200|
-|/api/notifications/{notificationId}|DELETE|-|204|
-|/api/notifications/salon-owner/salon/{salonId}|GET|application/json|200|
-|/api/notifications|GET|application/json|200|
 |/api/notifications|POST|application/json|200|
 
 **Booking service:**
@@ -316,27 +294,6 @@ Service Contract specification for each service. Full OpenAPI specs:
 ### 3.2 Service Logic Design
 
 Internal processing flow for each service.
-
-**Service A:**
-
-```mermaid
-flowchart TD
-    A[Receive Request] --> B{Validate?}
-    B -->|Valid| C[(Process / DB)]
-    B -->|Invalid| D[Return 4xx Error]
-    C --> E[Return Response]
-```
-
-**Service B:**
-
-```mermaid
-flowchart TD
-    A[Receive Request] --> B{Validate?}
-    B -->|Valid| C[(Process / DB)]
-    B -->|Invalid| D[Return 4xx Error]
-    C --> E[Return Response]
-```
-
 
 **User service:**
 
@@ -403,13 +360,49 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    MQ[RabbitMQ: Receive Event] --> Process[Xử lý Payload sự kiện]
-    Process --> DB[(Lưu Notification vào DB)]
-    DB --> WS{User Online?}
-    WS -->|Yes| Push[Push Real-time qua WebSocket]
-    WS -->|No| Store[Lưu trạng thái chờ đọc]
-    Push --> End[Kết thúc]
-    Store --> End
+
+    %% =======================
+    %% RABBITMQ FLOW (MAIN FLOW)
+    %% =======================
+    A[RabbitMQ Event] --> B[NotificationEventConsumer]
+
+    B --> C{Check exists by bookingId + type}
+
+    C -- Yes --> D[Skip duplicate notification]
+    C -- No --> E[Map DTO -> Entity]
+
+    E --> F[notificationService.createNotification]
+    F --> G[Save to Database]
+
+    G --> H[(Notification DB)]
+
+    %% =======================
+    %% API GET FLOW (READ ONLY)
+    %% =======================
+    I[Client GET /api/notifications/user/:userId] --> J[NotificationController]
+
+    J --> K[Call UserFeignClient.getUserProfile]
+
+    K --> L{Valid User?}
+
+    L -- No --> M[Throw Unauthorized Exception]
+    L -- Yes --> N[Get Notifications by userId]
+
+    N --> O[Loop each Notification]
+
+    O --> P[Call BookingFeignClient.getBookingById]
+
+    P --> Q{Booking exists?}
+
+    Q -- Yes --> R[Call SalonFeignClient.getSalonById]
+    Q -- No --> S[Salon = null]
+
+    R --> T[Map Notification + Booking + Salon -> DTO]
+    S --> T
+
+    T --> U[Collect List DTO]
+
+    U --> V[Return Response]
 ```
 
 **Booking service:**

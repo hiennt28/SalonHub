@@ -1,29 +1,55 @@
-# ============================================
-# Notification Service — OpenAPI 3.0 Specification
-# Docs: https://swagger.io/specification/
-# ============================================
-openapi: 3.0.3
+openapi: 3.0.1
 info:
   title: Notification Service API
-  description: |
-    API specification for the Notification Service. 
-    Handles user and salon owner notifications, including real-time updates via WebSockets.
-    This service integrates with Booking Service via OpenFeign.
   version: 1.0.0
+  description: Notification service (supports manual creation and retrieval)
 
 servers:
-  - url: http://localhost:5000
-    description: API Gateway (Recommended entry point)
-  - url: http://localhost:5007
-    description: Direct Notification Service access (Local)
+  - url: http://localhost:8080
 
 paths:
-  # --- User Endpoints ---
+
+  /api/notifications:
+    post:
+      summary: Create notification (manual)
+      description: Create a new notification manually (main flow should come from RabbitMQ)
+      tags:
+        - Notification
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NotificationDto'
+      responses:
+        "200":
+          description: Notification created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationDto'
+
+        "400":
+          description: Bad request (invalid input)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+        "500":
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+
   /api/notifications/user/{userId}:
     get:
-      summary: Get all notifications for a specific user
+      summary: Get notifications by user ID
+      description: Retrieve all notifications for a specific user (JWT required)
       tags:
-        - User Notifications
+        - Notification
       parameters:
         - name: userId
           in: path
@@ -31,9 +57,17 @@ paths:
           schema:
             type: integer
             format: int64
+
+        - name: Authorization
+          in: header
+          required: true
+          description: Bearer JWT token
+          schema:
+            type: string
+
       responses:
-        '200':
-          description: List of notifications with detailed booking info
+        "200":
+          description: List of notifications
           content:
             application/json:
               schema:
@@ -41,75 +75,53 @@ paths:
                 items:
                   $ref: '#/components/schemas/NotificationDto'
 
-  /api/notifications/{notificationId}/read:
-    put:
-      summary: Mark a notification as read
-      tags:
-        - User Notifications
-      parameters:
-        - name: notificationId
-          in: path
-          required: true
-          schema:
-            type: integer
-            format: int64
-      responses:
-        '200':
-          description: Notification updated successfully
+        "401":
+          description: Unauthorized (missing/invalid token)
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/NotificationDto'
+                $ref: '#/components/schemas/ErrorResponse'
 
-
-  # --- Salon Owner Endpoints ---
-  /api/notifications/salon-owner/salon/{salonId}:
-    get:
-      summary: Get all notifications for a salon
-      tags:
-        - Salon Owner Notifications
-      parameters:
-        - name: salonId
-          in: path
-          required: true
-          schema:
-            type: integer
-            format: int64
-      responses:
-        '200':
-          description: List of salon-related notifications
+        "403":
+          description: Forbidden (userId mismatch)
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/NotificationDto'
+                $ref: '#/components/schemas/ErrorResponse'
+
+        "404":
+          description: No notifications found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+        "500":
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
 
 
 components:
+
   schemas:
-    Notification:
+
+    ErrorResponse:
       type: object
       properties:
-        id:
-          type: integer
-          format: int64
-        userId:
-          type: integer
-          format: int64
-        salonId:
-          type: integer
-          format: int64
-        bookingId:
-          type: integer
-          format: int64
-        message:
-          type: string
-        isRead:
-          type: boolean
-        createdAt:
+        timestamp:
           type: string
           format: date-time
+        status:
+          type: integer
+        error:
+          type: string
+        message:
+          type: string
+        path:
+          type: string
 
     NotificationDto:
       type: object
@@ -117,26 +129,99 @@ components:
         id:
           type: integer
           format: int64
-        message:
+        type:
           type: string
-        isRead:
+        description:
+          type: string
+        wasRead:
           type: boolean
+        userId:
+          type: integer
+          format: int64
+        bookingId:
+          type: integer
+          format: int64
+        salonId:
+          type: integer
+          format: int64
         createdAt:
           type: string
           format: date-time
         booking:
           $ref: '#/components/schemas/BookingDto'
+        salonName:
+          type: string
 
     BookingDto:
       type: object
-      description: Information retrieved from Booking Service via Feign Client
       properties:
         id:
           type: integer
           format: int64
-        status:
-          type: string
-        appointmentTime:
+        salonId:
+          type: integer
+          format: int64
+        customerId:
+          type: integer
+          format: int64
+        startTime:
           type: string
           format: date-time
-        # Add other relevant booking fields here
+        endTime:
+          type: string
+          format: date-time
+        serviceOfferingIds:
+          type: array
+          items:
+            type: integer
+            format: int64
+        status:
+          type: string
+          enum:
+            - PENDING
+            - CONFIRMED
+            - CANCELLED
+        totalPrice:
+          type: number
+          format: double
+
+    SalonDto:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        name:
+          type: string
+        images:
+          type: array
+          items:
+            type: string
+        address:
+          type: string
+        phoneNumber:
+          type: string
+        email:
+          type: string
+        city:
+          type: string
+        ownerId:
+          type: integer
+          format: int64
+        openTime:
+          type: string
+          format: time
+        closeTime:
+          type: string
+          format: time
+
+    UserDto:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        fullName:
+          type: string
+        email:
+          type: string

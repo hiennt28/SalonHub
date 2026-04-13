@@ -12,7 +12,6 @@ import com.example.service.client.SalonFeignClient;
 import com.example.service.client.UserFeignClient;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -71,6 +70,7 @@ public class NotificationController {
         return ResponseEntity.ok(notifications);
     }*/
 
+    /*
     @PutMapping("/{notificationId}/read")
     public ResponseEntity<NotificationDto> markNotificationAsRead(
             @PathVariable Long notificationId,
@@ -92,7 +92,7 @@ public class NotificationController {
         );
 
         return ResponseEntity.ok(notificationDTO);
-    }
+    }*/
 
     /* 
     @DeleteMapping("/{notificationId}")
@@ -106,6 +106,7 @@ public class NotificationController {
         return ResponseEntity.noContent().build();
     }*/
 
+    /*
     private void authorizeNotificationAccess(Notification notification, String jwtToken) {
         UserDto currentUser = userFeignClient.getUserProfile(jwtToken).getBody();
         if (currentUser != null && notification.getUserId() != null
@@ -125,4 +126,5 @@ public class NotificationController {
 
         throw new RuntimeException("You are not allowed to access this notification.");
     }
+    */
 }

@@ -6,7 +6,7 @@ Notification Service là dịch vụ chịu trách nhiệm quản lý và gửi 
 
 Nghiệp vụ: Quản lý lịch sử thông báo, gửi thông báo xác nhận đặt lịch, thanh toán thành công hoặc hủy lịch.
 
-Dữ liệu sở hữu: Danh sách thông báo (Notification), trạng thái đã đọc, nội dung, thời gian gửi và thông tin người nhận.
+Dữ liệu sở hữu: Danh sách thông báo (Notification), loại thông báo, nội dung, thời gian gửi và thông tin người nhận, salon, lịch hẹn
 
 Tính năng:
 
@@ -31,8 +31,6 @@ Tính năng:
 |--------|---------------|----------------------|
 |GET|/api/notifications/user/{userId}|Lấy toàn bộ thông báo của một khách hàng (kèm thông tin đặt lịch chi tiết qua Feign Client).|
 |POST|/api/notifications|Tạo mới một thông báo thủ công.|
-|PUT|/api/notifications/{notificationId}/read|Đánh dấu một thông báo cụ thể là đã đọc.|
-|GET	|/api/notifications/salon-owner/salon/{salonId}	|Lấy toàn bộ thông báo liên quan đến một Salon cụ thể (thông báo đặt lịch mới, hủy lịch, v.v.).
 
 > Full API specification: [`docs/api-specs/notification-service.yaml`](../../docs/api-specs/notification-service.yaml)
 
@@ -74,6 +72,12 @@ notification-service/
 |------------|---------------------|-----------|
 |DB_HOST|Địa chỉ máy chủ PostgreSQL|localhost|
 |DB_PORT|Cổng database|5432|
+|DB_USERNAME|Tên database|postgres|
+|DB_PASSWORD|Mật khẩu|123456
 |RABBITMQ_HOST|Địa chỉ máy chủ RabbitMQ|localhost|
+|RABBITMQ_PORT|Cổng rabbitmq|5672|
+|RABBITMQ_USERNAME|Tên rabbitmq|guest|
+|RABBITMQ_PASSWORD|Mật khẩu rabbitmq|guest|
 |EUREKA_SERVER|Địa chỉ Eureka Server|localhost|
+|EUREKA_PORT|Cổng eureka|8761|
 |SERVER_PORT|Cổng chạy dịch vụ|5007|

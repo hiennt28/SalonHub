@@ -64,7 +64,7 @@ spring:
         - id: salon-service
           uri: lb://salon-service
           predicates:
-            - Path=/salons/**,/api/salons/**,/api/admin/salons/**
+            - Path=/api/salons/**
           filters:
             - name: CircuitBreaker
               args:
@@ -74,7 +74,7 @@ spring:
         - id: service-offering-service
           uri: lb://service-offering-service
           predicates:
-            - Path=/api/service-offering/**,/api/service-offering/salon-owner/**
+            - Path=/api/service-offering/**
           filters:
             - name: CircuitBreaker
               args:
@@ -84,7 +84,7 @@ spring:
         - id: user-service
           uri: lb://user-service
           predicates:
-            - Path=/auth/**,/api/admin/users/**,/api/users/**,/users/**
+            - Path=/auth/**,/api/users/**
           filters:
             - name: CircuitBreaker
               args:
@@ -94,7 +94,7 @@ spring:
         - id: notification-service
           uri: lb://notification-service
           predicates:
-            - Path=/api/notifications/**,/api/notifications/salon-owner/**,/ws/**
+            - Path=/api/notifications/**,/ws/**
           filters:
             - name: CircuitBreaker
               args:

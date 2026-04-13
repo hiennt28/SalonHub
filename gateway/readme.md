@@ -33,6 +33,18 @@ API Gateway đóng vai trò là điểm truy cập duy nhất (single entry poin
 |/auth/\*\*, /api/admin/users/\*\*, /api/users/\*\*, /users/\*\*|User Service|lb://user-service|
 |/api/notifications/\*\*, /api/notifications/salon-owner/\*\*, /ws/**|Notification Service|lb://notification-service|
 
+
+| External Path                                                    | Target Service           | Internal URL                  | Circuit Breaker            |
+| ---------------------------------------------------------------- | ------------------------ | ----------------------------- | -------------------------- |
+| /api/bookings/**                                                 | Booking Service          | lb://booking-service          | bookingCircuitBreaker      |
+| /api/payments/**                                                 | Payment Service          | lb://payment-service          | paymentCircuitBreaker      |
+| /api/categories/**                                               | Category Service         | lb://category-service         | categoryCircuitBreaker     |
+| /api/salons/**               | Salon Service            | lb://salon-service            | salonCircuitBreaker        |
+| /api/service-offering/**   | Service Offering Service | lb://service-offering-service | serviceCircuitBreaker      |
+| /auth/\**,/api/users/**         | User Service             | lb://user-service             | userCircuitBreaker         |
+| /api/notifications/\**, /ws/** | Notification Service     | lb://notification-service     | notificationCircuitBreaker |
+
+
 ## Running
 
 ```bash

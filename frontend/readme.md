@@ -2,7 +2,7 @@
 
 ## Overview
 
-Đây là module giao diện của hệ thống Microservices đặt lịch Salon. Frontend cung cấp trải nghiệm mượt mà cho cả Chủ Salon (quản lý dịch vụ) và Khách hàng (tìm kiếm và đặt lịch). Tất cả các tương tác với hệ thống backend đều được thực hiện thông qua API Gateway.
+Đây là module giao diện của hệ thống Microservices đặt lịch Salon. Frontend cung cấp trải nghiệm mượt mà cho khách hàng (tìm kiếm và đặt lịch). Tất cả các tương tác với hệ thống backend đều được thực hiện thông qua API Gateway.
 
 ## Tech Stack
 
@@ -40,7 +40,11 @@ frontend/
 │   │   └── resources/
 │   │       ├── static/  # TÀI NGUYÊN QUAN TRỌNG: Chứa toàn bộ giao diện
 │   │       │   ├── js/     # Logic xử lý phía Client (gọi API đến Gateway)
-│   │       │   └── index.html # Trang chủ chính của hệ thống
+│   │       │   ├── login.html # Trang đăng nhập hệ thống
+│   │       │   ├── index.html # Trang chủ chính của hệ thống
+│   │       │   ├── salon-detail.html # Trang chi tiết salon
+│   │       │   ├── booking.html # Trang đặt lịch
+│   │       │   └── notification.html # Trang thông báo
 │   │       └── application.yml # Cấu hình Port (3000) và các tham số môi trường
 ├── Dockerfile           # Cấu hình để đóng gói Frontend thành Docker Image
 ├── pom.xml              # Quản lý các dependency của Spring Boot
@@ -53,6 +57,7 @@ frontend/
 |----------------|----------------------------|--------------------------|
 |server.port|Cổng chạy Frontend|3000|
 |gateway.url|Địa chỉ API Gateway|http://localhost:5000|
+
 
 ## Build for Production
 
