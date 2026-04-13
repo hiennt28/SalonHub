@@ -232,19 +232,17 @@ Service Contract specification for each service. Full OpenAPI specs:
 
 | Endpoint | Method | Media Type | Response Codes |
 |----------|--------|------------|----------------|
-|/auth/signup|POST|application/json|200, 400, 409, 500|
-|/auth/login|POST|application/json|200, 400, 401, 500|
-|/auth/access-token/refresh-token/{refreshToken}|GET|application/json|200, 401, 500|
-|/api/users/profile|GET|application/json|200, 401, 404, 500|
+|/auth/signup|POST|application/json|200, 409|
+|/auth/login|POST|application/json|200, 401|
+|/auth/access-token/refresh-token/{refreshToken}|GET|application/json|200, 401|
 
 **Salon service:**
 
 | Endpoint | Method | Media Type | Response Codes |
 |----------|--------|------------|----------------|
 |/api/salons|GET|application/json|200, 500|
-|/api/salons/{salonId}|GET|application/json|200, 404, 500|
-|/api/salons/search|GET|application/json|200, 500|
-|/api/salons/owner|GET|application/json|200, 401, 404, 500|
+|/api/salons/{salonId}|GET|application/json|200, 404|
+|/api/salons/search|GET|application/json|200|
 
 **Category service:**
 
