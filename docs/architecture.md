@@ -39,9 +39,9 @@ Describe the architectural patterns and styles used:
 |Registry|Đăng ký và phát hiện dịch vụ|Spring Cloud Eureka|8761|
 |User Service|Quản lý người dùng và hồ sơ cá nhân|Spring Boot, Keycloak|5001|
 |Salon Service|Quản lý thông tin tiệm và danh mục|Spring Boot|5002|
-|Booking Service|Quản lý lịch hẹn và thuật toán tìm Slot|Spring Boot|5005|
-|Payment Service|Xử lý Stripe Checkout và Webhook|Spring Boot, Stripe SDK|5006|
-|Notification|Gửi thông báo WebSocket|Spring Boot, RabbitMQ|5007|
+|Booking Service|Quản lý lịch hẹn và thuật toán tìm Slot|Spring Boot, RabbitMQ|5005|
+|Payment Service|Xử lý Stripe Checkout và Webhook|Spring Boot, Stripe SDK, RabbitMQ|5006|
+|Notification|Gửi, nhận thông báo |Spring Boot, RabbitMQ|5007|
 |Database|Lưu trữ dữ liệu bền vững|PostgreSQL 16|5432|
 |Message Broker|Giao tiếp bất đồng bộ giữa các service|RabbitMQ|5672|
 
@@ -65,11 +65,16 @@ Service Discovery: Các dịch vụ tự tìm thấy nhau qua ID đăng ký trê
 
 ### Inter-service Communication Matrix
 
-|From → To|Gateway|Booking|Payment|User/Salon|Database|
-|Frontend|REST|-|-|-|-|
-|Gateway|-|REST (lb)|REST (lb)|REST (lb)|-|
-|Booking|-|-|RabbitMQ|Feign (REST)|SQL|
-|Payment|-|Feign|-|Feign|SQL|
+
+| From → To    | Gateway | Booking       | Payment        | User / Salon                 | Notification    | Database |
+| ------------ | ------- | ------------- | -------------- | ---------------------------- | --------------- | -------- |
+| Frontend     | REST    | -             | -              | -                            | WebSocket (/ws) | -        |
+| Gateway      | -       | REST (lb://)  | REST (lb://)   | REST (lb://)                 | REST (lb://)       | -        |
+| Booking      | -       | -             | RabbitMQ event | Feign (REST)                 | Event publish   | SQL      |
+| Payment      | -       | Feign         | -              | Feign                        | Event publish   | SQL      |
+| Notification | -       | Consume event | Consume event  | Feign (optional enrich data) | -  | SQL      |
+| User / Salon | -       | Feign         | Feign          | -                            | -  | SQL      |
+
 
 ## 5. Data Flow
 
@@ -82,7 +87,7 @@ Describe the typical request flow:
 
 3. Verification (Synchronous): Booking Service gọi User/Salon Service (qua OpenFeign) để kiểm tra sự tồn tại của khách hàng và salon.
 
-4. Event Publishing: Booking Service lưu thông tin đặt lịch "BOOKING_CREATED" vào DB và đẩy sự kiện BookingCreated vào RabbitMQ.
+4. Event Publishing: Booking Service lưu thông tin đặt lịch với trạng thái PENDING vào DB và đẩy sự kiện BookingCreated vào RabbitMQ.
 
 5. Payment Processing: Payment Service tiêu thụ tin nhắn, gọi Stripe API tạo session thanh toán và trả về link cho User.
 
@@ -90,7 +95,7 @@ Describe the typical request flow:
 
 7. Completion: Payment Service xác nhận, gửi sự kiện PaymentSuccess vào RabbitMQ để Booking Service cập nhật DB thành "CONFIRMED".
 
-8. Real-time Notify: Notification Service nhận tin từ RabbitMQ và báo cho User qua WebSocket về trạng thái đặt lịch
+8. Real-time Notify: Notification Service nhận tin từ RabbitMQ và báo cho User về trạng thái đặt lịch
 ```
 
 ## 6. Architecture Diagram
