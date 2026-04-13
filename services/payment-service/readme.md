@@ -34,7 +34,6 @@ Tính năng chính:
 |POST|/api/payments/create|Khởi tạo link thanh toán Stripe cho một Booking.|
 |GET|/api/payments/{id}|Lấy thông tin chi tiết đơn hàng thanh toán.|
 |POST|/api/payments/webhook|"Tiếp nhận sự kiện tự động từ Stripe (Payment Success, etc)."|
-|POST|/api/payments/refund/{id}|Xử lý hoàn tiền cho một mã đặt lịch cụ thể.|
 
 > Full API specification: [`docs/api-specs/service-a.yaml`](../../docs/api-specs/payment-service.yaml)
 
