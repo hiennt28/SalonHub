@@ -37,7 +37,7 @@ Cơ chế đặc biệt:
 |PATCH|/api/bookings/{id}/status|"Cập nhật trạng thái lịch hẹn (PENDING, CONFIRMED, v.v.)."|
 |GET|/api/bookings/slots/salon/{id}/date/{d}|Lấy danh sách các khung giờ đã được đặt của một ngày.|
 |GET|/api/bookings/{id}/payment-link|Lấy link thanh toán (Stripe) liên kết với lịch hẹn.|
-|DELETE|/api/bookings/{id}|Hủy lịch hẹn và thực hiện hoàn tiền nếu cần thiết.|
+
 
 > Full API specification: [`docs/api-specs/service-a.yaml`](../../docs/api-specs/booking-service.yaml)
 
