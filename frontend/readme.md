@@ -9,7 +9,7 @@
 | Component        | Choice               |
 |------------------|----------------------|
 |Framework|Spring Boot 3.x (Spring Web)|
-|Giao diện|"HTML5, CSS3, JavaScript"|
+|Giao diện|HTML5, CSS3, JavaScript|
 |Template Engine|Plain HTML|
 |HTTP Client|JavaScript Fetch API|
 |Xác thực|Keycloak|
@@ -44,6 +44,7 @@ frontend/
 │   │       │   ├── index.html # Trang chủ chính của hệ thống
 │   │       │   ├── salon-detail.html # Trang chi tiết salon
 │   │       │   ├── booking.html # Trang đặt lịch
+│   │       │   ├── payment.html # Trang thanh toán
 │   │       │   └── notification.html # Trang thông báo
 │   │       └── application.yml # Cấu hình Port (3000) và các tham số môi trường
 ├── Dockerfile           # Cấu hình để đóng gói Frontend thành Docker Image
