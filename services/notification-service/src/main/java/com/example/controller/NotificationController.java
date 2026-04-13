@@ -17,6 +17,9 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 import java.util.stream.Collectors;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+
 
 @RestController
 @RequestMapping("/api/notifications")
@@ -36,6 +39,7 @@ public class NotificationController {
 
         return ResponseEntity.ok(createdNotification);
     }
+    
 
     @GetMapping("/user/{userId}")
     public ResponseEntity<List<NotificationDto>> getNotificationsByUserId(
@@ -70,7 +74,7 @@ public class NotificationController {
         return ResponseEntity.ok(notifications);
     }*/
 
-    /*
+    
     @PutMapping("/{notificationId}/read")
     public ResponseEntity<NotificationDto> markNotificationAsRead(
             @PathVariable Long notificationId,
@@ -92,7 +96,7 @@ public class NotificationController {
         );
 
         return ResponseEntity.ok(notificationDTO);
-    }*/
+    }
 
     /* 
     @DeleteMapping("/{notificationId}")
@@ -106,7 +110,7 @@ public class NotificationController {
         return ResponseEntity.noContent().build();
     }*/
 
-    /*
+    
     private void authorizeNotificationAccess(Notification notification, String jwtToken) {
         UserDto currentUser = userFeignClient.getUserProfile(jwtToken).getBody();
         if (currentUser != null && notification.getUserId() != null
@@ -126,5 +130,5 @@ public class NotificationController {
 
         throw new RuntimeException("You are not allowed to access this notification.");
     }
-    */
+    
 }

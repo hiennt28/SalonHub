@@ -100,13 +100,13 @@ public class BookingController {
 //        return new ResponseEntity<>(BookingMapper.mapToBookingDtoSet(bookingSet), HttpStatus.OK);
 //    }
 
-//    @GetMapping("/{bookingId}")
-//    public ResponseEntity<BookingDto> getBookingById(
-//            @PathVariable("bookingId") Long bookingId
-//    ) {
-//        Booking booking = bookingService.getBookingById(bookingId);
-//        return new ResponseEntity<>(BookingMapper.mapToBookingDto(booking), HttpStatus.OK);
-//    }
+        @GetMapping("/{bookingId}")
+        public ResponseEntity<BookingDto> getBookingById(
+                @PathVariable("bookingId") Long bookingId
+        ) {
+                Booking booking = bookingService.getBookingById(bookingId);
+                return new ResponseEntity<>(BookingMapper.mapToBookingDto(booking), HttpStatus.OK);
+        }
 
 //    @PatchMapping("/{bookingId}/status")
 //    public ResponseEntity<BookingDto> updateBookingStatus(
@@ -150,23 +150,23 @@ public class BookingController {
 //        return new ResponseEntity<>(report, HttpStatus.OK);
 //    }
 
-    @GetMapping("/{bookingId}/payment-link")
-    public ResponseEntity<Map<String, String>> getPaymentLink(
-            @PathVariable Long bookingId) {
+        @GetMapping("/{bookingId}/payment-link")
+        public ResponseEntity<Map<String, String>> getPaymentLink(
+                @PathVariable Long bookingId) {
 
-        Booking booking = bookingService.getBookingById(bookingId);
+                Booking booking = bookingService.getBookingById(bookingId);
 
-        if (booking.getPaymentLink() == null) {
-            return ResponseEntity.accepted().body(Map.of(
-                    "status", "PENDING"
-            ));
+                if (booking.getPaymentLink() == null) {
+                return ResponseEntity.accepted().body(Map.of(
+                        "status", "PENDING"
+                ));
+                }
+
+                return ResponseEntity.ok(Map.of(
+                        "status", "READY",
+                        "paymentLink", booking.getPaymentLink()
+                ));
         }
-
-        return ResponseEntity.ok(Map.of(
-                "status", "READY",
-                "paymentLink", booking.getPaymentLink()
-        ));
-    }
 
 //    @DeleteMapping("/{bookingId}")
 //    public ResponseEntity<Map<String, String>> cancelBooking(

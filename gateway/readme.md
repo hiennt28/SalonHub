@@ -34,15 +34,15 @@ API Gateway đóng vai trò là điểm truy cập duy nhất (single entry poin
 |/api/notifications/\*\*, /api/notifications/salon-owner/\*\*, /ws/**|Notification Service|lb://notification-service|
 
 
-| External Path                                                    | Target Service           | Internal URL                  | Circuit Breaker            |
-| ---------------------------------------------------------------- | ------------------------ | ----------------------------- | -------------------------- |
-| /api/bookings/**                                                 | Booking Service          | lb://booking-service          | bookingCircuitBreaker      |
-| /api/payments/**                                                 | Payment Service          | lb://payment-service          | paymentCircuitBreaker      |
-| /api/categories/**                                               | Category Service         | lb://category-service         | categoryCircuitBreaker     |
-| /api/salons/**               | Salon Service            | lb://salon-service            | salonCircuitBreaker        |
-| /api/service-offering/**   | Service Offering Service | lb://service-offering-service | serviceCircuitBreaker      |
-| /auth/\**,/api/users/**         | User Service             | lb://user-service             | userCircuitBreaker         |
-| /api/notifications/\**, /ws/** | Notification Service     | lb://notification-service     | notificationCircuitBreaker |
+| External Path                                                    | Target Service           | Internal URL                  | Circuit Breaker            | FALLBACK URL |
+| ---------------------------------------------------------------- | ------------------------ | ----------------------------- | -------------------------- |-----|
+| /api/bookings/**                                                 | Booking Service          | lb://booking-service          | bookingCircuitBreaker      | /fallback/booking-service|
+| /api/payments/**                                                 | Payment Service          | lb://payment-service          | paymentCircuitBreaker      | /fallback/payment-service|
+| /api/categories/**                                               | Category Service         | lb://category-service         | categoryCircuitBreaker     | /fallback/categories|
+| /api/salons/**               | Salon Service            | lb://salon-service            | salonCircuitBreaker        | /fallback/salon-service|
+| /api/service-offering/**   | Service Offering Service | lb://service-offering-service | serviceCircuitBreaker      | /fallback/service-offering-service|
+| /auth/\**,/api/users/**         | User Service             | lb://user-service             | userCircuitBreaker         | /fallback/user-service|
+| /api/notifications/\**, /ws/** | Notification Service     | lb://notification-service     | notificationCircuitBreaker | /fallback/notification-service|
 
 
 ## Running

@@ -100,7 +100,7 @@ spring:
               args:
                 name: notificationCircuitBreaker
                 fallbackUri: forward:/fallback/notification-service
-
+          
 
   security:
     oauth2:
