@@ -6,33 +6,25 @@ API Gateway đóng vai trò là điểm truy cập duy nhất (single entry poin
 
 ## Responsibilities
 
-- **Định tuyến động (Dynamic Routing)**: Sử dụng Eureka Service Discovery để tìm kiếm và điều hướng yêu cầu mà không cần cấu hình cứng (hardcode) địa chỉ IP.
-- **Cân bằng tải (Load Balancing)**: Tự động phân phối lưu lượng giữa các thực thể (instances) của dịch vụ thông qua giao thức lb://.
-- **Bảo mật (IAM)**: Kiểm tra và xác thực JWT Token được cấp bởi Keycloak (Realm: master).
-- **Cấu hình CORS tập trung**: Xử lý CORS tại một nơi duy nhất để cho phép giao tiếp từ frontend
-- **Quản lý Header**: Sử dụng bộ lọc DedupeResponseHeader để loại bỏ các header CORS bị lặp lại từ các service con (fix lỗi "multiple CORS header").
+- **Dynamic Routing (Định tuyến động)**: Sử dụng Netflix Eureka để tự động phát hiện và định tuyến request đến các microservice mà không cần hardcode địa chỉ IP hoặc host.
+- **Load Balancing (Cân bằng tải)**: Tích hợp cơ chế load balancing thông qua lb:// giúp phân phối request đồng đều giữa nhiều instance của cùng một service, tăng khả năng mở rộng và ổn định hệ thống.
+- **Security & Authentication (IAM)**: Xác thực và phân quyền người dùng dựa trên JWT token do Keycloak cấp (OAuth2 Resource Server). Gateway đóng vai trò lớp bảo vệ đầu vào (entry security layer) cho toàn hệ thống.
+- **Centralized CORS Management**: Cấu hình CORS tập trung tại Gateway bằng Spring Cloud Gateway, cho phép frontend (React/SPA) truy cập API an toàn từ domain khác nhau.
+- **Response Header Management**: Sử dụng filter DedupeResponseHeader để loại bỏ các header CORS bị trùng lặp từ downstream services, giải quyết lỗi “multiple CORS headers” và đảm bảo response nhất quán.
+- **Fault Tolerance (Resilience)**: Tích hợp Circuit Breaker (Resilience4j) để xử lý lỗi tạm thời của microservice, tránh cascade failure và cung cấp fallback response khi hệ thống gặp sự cố.
 
 ## Tech Stack
 
-| Component  | Choice             |
-|------------|--------------------|
-|Framework|Spring Cloud Gateway (WebFlux)|
-|Service Discovery|Netflix Eureka|
-|Xác thực|OAuth2 / JWT (Keycloak)|
-|Giao thức|Reactive Netty|
+| Component         | Choice                         |
+| ----------------- | ------------------------------ |
+| Framework         | Spring Cloud Gateway (WebFlux) |
+| Service Discovery | Netflix Eureka                 |
+| Xác thực          | OAuth2 / JWT (Keycloak)        |
+| Giao thức         | Reactive Netty                 |
+| Resilience        | Circuit Breaker (Resilience4j) |
+
 
 ## Routing Table
-
-| External Path        | Target Service | Internal URL                   |
-|----------------------|----------------|--------------------------------|
-|/api/bookings/**|Booking Service|lb://booking-service|
-|/api/payments/**|Payment Service|lb://payment-service|
-|/api/categories/**|Category Service|lb://category-service|
-|/salons/\*\*, /api/salons/\*\*, /api/admin/salons/**|Salon Service|lb://salon-service|
-|/api/service-offering/\*\*, /api/service-offering/salon-owner/\*\*|Service Offering Service|lb://service-offering-service|
-|/auth/\*\*, /api/admin/users/\*\*, /api/users/\*\*, /users/\*\*|User Service|lb://user-service|
-|/api/notifications/\*\*, /api/notifications/salon-owner/\*\*, /ws/**|Notification Service|lb://notification-service|
-
 
 | External Path                                                    | Target Service           | Internal URL                  | Circuit Breaker            | FALLBACK URL |
 | ---------------------------------------------------------------- | ------------------------ | ----------------------------- | -------------------------- |-----|
