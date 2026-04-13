@@ -270,7 +270,6 @@ Service Contract specification for each service. Full OpenAPI specs:
 |----------|--------|------------|----------------|
 |/api/bookings|POST|application/json|202|
 |/api/bookings/customer|GET|application/json|200|
-|/api/bookings/{bookingId}|GET|application/json|200|
 |/api/bookings/{bookingId}/status|PATCH|application/json|200|
 |/api/bookings/{id}/payment-link|GET|-|"200, 202"|
 
