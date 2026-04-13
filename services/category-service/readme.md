@@ -8,8 +8,6 @@ Service này phụ trách:
 
 - Lưu trữ dữ liệu category trong PostgreSQL
 - Cung cấp danh sách category theo salon
-- Cung cấp chi tiết category theo id
-- Cung cấp endpoint nội bộ để kiểm tra category có thuộc một salon cụ thể hay không
 
 ## Tech Stack
 
@@ -27,8 +25,6 @@ Service này phụ trách:
 | Method | Endpoint | Chức năng |
 |--------|----------|-----------|
 | GET | `/api/categories/salon/{salonId}` | Lấy toàn bộ category của một salon |
-| GET | `/api/categories/{categoryId}` | Lấy chi tiết category theo id |
-| GET | `/api/categories/salon-owner/salon/{salonId}/category/{categoryId}` | Lấy category theo `salonId` và `categoryId` |
 
 > Full API specification: [`docs/api-specs/category-service.yaml`](../../docs/api-specs/category-service.yaml)
 
