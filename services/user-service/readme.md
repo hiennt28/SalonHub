@@ -28,7 +28,7 @@ Service này phụ trách:
 | POST | `/auth/signup` | Đăng ký người dùng mới và trả về token |
 | POST | `/auth/login` | Đăng nhập bằng email/password |
 | GET | `/auth/access-token/refresh-token/{refreshToken}` | Đổi refresh token để lấy access token mới |
-| GET | `/api/users/profile` | Lấy hồ sơ hiện tại từ Bearer token |
+
 
 > Full API specification: [`docs/api-specs/user-service.yaml`](../../docs/api-specs/user-service.yaml)
 
