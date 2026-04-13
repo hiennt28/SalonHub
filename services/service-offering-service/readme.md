@@ -8,7 +8,6 @@ Service này phụ trách:
 
 - Lưu trữ dữ liệu service offering trong PostgreSQL
 - Cung cấp danh sách dịch vụ theo salon
-- Hỗ trợ lọc theo `categoryId`
 - Cung cấp endpoint lấy nhiều service offering theo danh sách id cho các service khác như booking/payment
 
 ## Tech Stack
@@ -26,7 +25,7 @@ Service này phụ trách:
 
 | Method | Endpoint | Chức năng |
 |--------|----------|-----------|
-| GET | `/api/service-offering/salon/{salonId}` | Lấy toàn bộ service offering của một salon, có thể lọc thêm theo `categoryId` |
+| GET | `/api/service-offering/salon/{salonId}` | Lấy toàn bộ service offering của một salon |
 | GET | `/api/service-offering/list/{ids}` | Lấy nhiều service offering theo danh sách id |
 
 > Full API specification: [`docs/api-specs/service-offering-service.yaml`](../../docs/api-specs/service-offering-service.yaml)
