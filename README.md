@@ -8,7 +8,7 @@ Hệ thống quản lý đặt lịch làm đẹp trực tuyến được xây d
 | Name | Student ID | Role | Contribution |
 |------|------------|------|-------------|
 |      |            |      |             |
-|      |            |      |             |
+|Nguyễn Thị Hiền|B22DCCN289|      |             |
 |Vương Thu Thảo|B22DCCN805|      |             |
 
 ---
