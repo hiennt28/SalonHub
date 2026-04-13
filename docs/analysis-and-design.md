@@ -249,8 +249,7 @@ Service Contract specification for each service. Full OpenAPI specs:
 | Endpoint | Method | Media Type | Response Codes |
 |----------|--------|------------|----------------|
 |/api/categories/salon/{salonId}|GET|application/json|200, 500|
-|/api/categories/{categoryId}|GET|application/json|200, 404, 500|
-|/api/categories/salon-owner/salon/{salonId}/category/{categoryId}|GET|application/json|200, 404, 500|
+
 
 **Service offering service:**
 
