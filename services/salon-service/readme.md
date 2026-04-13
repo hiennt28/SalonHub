@@ -8,8 +8,6 @@ Service này phụ trách:
 
 - Lưu trữ dữ liệu salon trong PostgreSQL
 - Cung cấp danh sách salon, chi tiết salon và tìm kiếm theo thành phố
-- Cung cấp salon của chủ salon hiện tại dựa trên Bearer token
-- Tích hợp với `user-service` qua OpenFeign để xác định owner
 
 ## Tech Stack
 
@@ -29,7 +27,7 @@ Service này phụ trách:
 | GET | `/api/salons` | Lấy danh sách toàn bộ salon |
 | GET | `/api/salons/{salonId}` | Lấy chi tiết salon theo id |
 | GET | `/api/salons/search?city={keyword}` | Tìm salon theo city |
-| GET | `/api/salons/owner` | Lấy salon của chủ salon hiện tại từ Bearer token |
+
 
 > Full API specification: [`docs/api-specs/salon-service.yaml`](../../docs/api-specs/salon-service.yaml)
 
