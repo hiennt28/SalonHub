@@ -299,14 +299,11 @@ flowchart TD
     Action -->|Signup| CreateKC[Create user in Keycloak]
     Action -->|Login| LoginKC[Get token from Keycloak]
     Action -->|Refresh Token| RefreshKC[Refresh token in Keycloak]
-    Action -->|Profile| Verify[Verify Bearer Token]
     CreateKC --> Save[(Save Local User DB)]
     LoginKC --> Find[(Find Local User Role)]
-    Verify --> FindProfile[(Find Local User by Email)]
     Save --> AuthRes[Return Auth Response]
     Find --> AuthRes
     RefreshKC --> AuthRes
-    FindProfile --> UserRes[Return User Profile]
 ```
 
 
