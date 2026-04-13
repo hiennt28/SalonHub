@@ -44,11 +44,11 @@ sequenceDiagram
     Customer->>Auth: Đăng nhập & Lấy JWT Token
     Auth-->>Customer: Trả về token
     
-    Customer->>Gateway: Tìm kiếm dịch vụ (kèm Token)
+    Customer->>Gateway: Tìm kiếm dịch vụ
     Gateway->>Salon: Truy vấn danh sách Salon/Dịch vụ
     Salon-->>Customer: Hiển thị kết quả
     
-    Customer->>Booking: Yêu cầu đặt lịch
+    Customer->>Booking: Yêu cầu đặt lịch (kèm Token)
     Booking->>Booking: Khởi tạo bản ghi (Status: PENDING)
     
     Booking->>Payment: Yêu cầu tạo phiên thanh toán
@@ -59,7 +59,7 @@ sequenceDiagram
     Customer->>Stripe: Xác nhận thanh toán
     Stripe-->>Payment: Gửi Webhook (Event: checkout.session.completed)
     
-    Payment-->>Booking: Xác nhận thanh toán thành công (qua Broker/API)
+    Payment-->>Booking: Xác nhận thanh toán thành công
     
     Booking->>Booking: Cập nhật trạng thái (Status: CONFIRMED)
     Booking->>Broker: Phát sự kiện "BookingConfirmed"
@@ -73,9 +73,9 @@ List existing systems, databases, or legacy logic related to this process.
 
 | System Name | Type | Current Role | Interaction Method |
 |-------------|------|--------------|-------------------|
-|Keycloak     |IAM   |Quản lý xác thực và phân quyền tập trung|OAuth2|
+|Keycloak     |IAM   |Quản lý xác thực và phân quyền tập trung|REST|
 |Stripe       |Payment Gateway|Xử lý giao dịch thanh toán trực tuyến|Webhooks|
-|RabbitMQ     |Message Broker|Điều phối thông báo và sự kiện bất đối xứng giữa các dịch vụ|AMQP Protocol
+|RabbitMQ     |Message Broker|Điều phối thông báo và sự kiện bất đối xứng giữa các dịch vụ|AMQP Protocol|
 
 > If none exist, state: *"None — the process is currently performed manually."*
 
@@ -169,7 +169,6 @@ Based on Non-Functional Requirements (1.3) and Processing Requirements, identify
 |Eureka Server|Utility|Giải quyết bài toán Service Discovery; giúp các service tự tìm thấy nhau trong môi trường container (Docker) mà không cần hard-code IP.|
 |RabbitMQ|Utility|"Đảm bảo tính bất đồng bộ và tin cậy. Giúp hệ thống không bị nghẽn khi xử lý đồng thời việc đặt lịch, thanh toán và gửi thông báo."|
 |Keycloak|Microservice (Auth)|"Cung cấp giải pháp bảo mật chuyên nghiệp (OAuth2), giúp tách biệt logic quản lý danh tính ra khỏi logic nghiệp vụ của Salon."|
-|Notification Service|Microservice|Sử dụng WebSocket để đẩy dữ liệu thời gian thực mà không làm ảnh hưởng đến hiệu năng của các dịch vụ nghiệp vụ chính như Booking.|
 
 ### 2.8 Service Composition Candidates
 
@@ -208,7 +207,7 @@ sequenceDiagram
     RMQ-->>BK: 12. Update Status to CONFIRMED
     RMQ-->>NT: 13. Trigger Notification
     
-    NT->>Client: 14. Push Real-time Notification (WebSocket)
+    NT->>Client: 14. Push Notification to customer
 ```
 
 ---
