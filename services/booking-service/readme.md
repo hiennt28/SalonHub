@@ -31,7 +31,7 @@ Cơ chế đặc biệt:
 
 | Method | Endpoint      | Description          |
 |--------|---------------|----------------------|
-|POST|/api/bookings|Khởi tạo lịch hẹn mới và kích hoạt sự kiện thanh toán.|
+|POST|/api/bookings/createBooking|Khởi tạo lịch hẹn mới và kích hoạt sự kiện thanh toán.|
 |GET|/api/bookings/customer|Lấy danh sách lịch hẹn của khách hàng (dựa trên JWT).|
 |PATCH|/api/bookings/{id}/status|"Cập nhật trạng thái lịch hẹn (PENDING, CONFIRMED, v.v.)."|
 |GET|/api/bookings/{id}/payment-link|Lấy link thanh toán (Stripe) liên kết với lịch hẹn.|
