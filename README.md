@@ -8,9 +8,9 @@ Hệ thống quản lý đặt lịch làm đẹp trực tuyến được xây d
 | Name | Student ID | Role | Contribution |
 |------|------------|------|-------------|
 |      |            |      |             |
-|Nguyễn Thị Hiền|B22DCCN289|      |             |
-|Vương Thu Thảo|B22DCCN805|      |             |
-|Nguyễn Thị Thu Phương|B22DCCN637|
+|Nguyễn Thị Hiền|B22DCCN289|Core Business|salon service, category service, service offering service, user service|
+|Vương Thu Thảo|B22DCCN805|Infrastructure|eureka server, gateway, notification service|
+|Nguyễn Thị Thu Phương|B22DCCN637|Core Transaction|booking-service, payment-service|
 ---
 
 ## Business Process
