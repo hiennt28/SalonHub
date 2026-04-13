@@ -19,10 +19,9 @@ Tính năng:
 | Component  | Choice             |
 |------------|--------------------|
 |Ngôn ngữ|Java 21|
-|Framework|"Spring Boot 3.5.4 (Spring Web, Spring Data JPA)"|
+|Framework|Spring Boot 3.5.4 (Spring Web, Spring Data JPA)|
 |Database|PostgreSQL (NotificationServiceDB)|
 |Message Broker|RabbitMQ|
-|Real-time|Spring WebSocket|
 |Service Discovery|Netflix Eureka|
 
 ## API Endpoints
