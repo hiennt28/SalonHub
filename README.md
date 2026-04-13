@@ -131,14 +131,14 @@ graph TD
 | Component     | Responsibility | Tech Stack | Port |
 |---------------|----------------|------------|------|
 |**Frontend**|Giao diện người dùng|HTML/CSS/JS (Spring Web)|3000|
-|**Gateway**|Định tuyến & Bảo mật|Spring Cloud Gateway|5000|
-|**user-service**|Quản lý user|"Spring Boot, PostgreSQL, Keycloak"|5001|
-|**salon-service**|Quản lý salon|"Spring Boot, PostgreSQL"|5002|
-|**category-service**|Quản lý các danh mục ở salon|"Spring Boot, PostgreSQL"|5003|
-|**service-offering-service**|Quản lý các dịch vụ ở salon|"Spring Boot, PostgreSQL"|5004|
-|**booking-service**|Quản lý đặt lịch|"Spring Boot, PostgreSQL, RabbitMQ"|5005|
-|**payment-service**|Thanh toán Stripe & Refund|"Spring Boot, Stripe API, PostgreSQL, RabbitMQ"|5006|
-|**notification-service**|Thông báo & WebSocket|"Spring Boot, PostgreSQL RabbitMQ"|5007|
+|**Gateway**|Định tuyến|Spring Cloud Gateway|5000|
+|**user-service**|Quản lý user|Spring Boot, PostgreSQL, Keycloak|5001|
+|**salon-service**|Quản lý salon|Spring Boot, PostgreSQL|5002|
+|**category-service**|Quản lý các danh mục ở salon|Spring Boot, PostgreSQL|5003|
+|**service-offering-service**|Quản lý các dịch vụ ở salon|Spring Boot, PostgreSQL|5004|
+|**booking-service**|Quản lý đặt lịch|Spring Boot, PostgreSQL, RabbitMQ|5005|
+|**payment-service**|Thanh toán|Spring Boot, Stripe API, PostgreSQL, RabbitMQ|5006|
+|**notification-service**|Thông báo|Spring Boot, PostgreSQL RabbitMQ|5007|
 |**serverRegistry**|Đăng ký & Phát hiện dịch vụ|Spring Cloud Eureka|8761|
 
 > Full documentation: [`docs/architecture.md`](docs/architecture.md) 
