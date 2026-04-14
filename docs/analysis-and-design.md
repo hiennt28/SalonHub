@@ -235,6 +235,7 @@ Service Contract specification for each service. Full OpenAPI specs:
 |/auth/login|POST|application/json|200, 401|
 |/auth/access-token/refresh-token/{refreshToken}|GET|application/json|200, 401|
 |/api/users/profile|GET|application/json|200|
+
 **Salon service:**
 
 | Endpoint | Method | Media Type | Response Codes |
